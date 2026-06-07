@@ -46,7 +46,7 @@
 | --- | --- | --- |
 | 資産名 | テキスト | 必須 |
 | 種類 | 選択（consumer / arcade / hardware / other） | デフォルト: consumer |
-| ハード | 選択 | AC, PS5, PS4, PS3, PS2, PS1, Switch2, Switch1, WiiU, Wii, GameCube, N64, SFC, FC, DC, SS, DS, GBA, GBC, GB, Other |
+| ハード | 選択 | AC, PS5, PS4, PS3, PS2, PS1, Switch2, Switch1, WiiU, Wii, GameCube, N64, SFC, FC, DC, SS, DS, GBA, GBC, GB, NEOGEO, Other |
 | ゲームメーカー | テキスト | |
 | ジャンル | 選択（マスタ管理） | |
 | エディション | 選択（マスタ管理） | |

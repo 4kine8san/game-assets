@@ -51,7 +51,7 @@ class AssetUpdate(BaseModel):
     release_year: str | None = Field(None, max_length=10)
     condition: str | None = Field(None, max_length=50)
     ownership_status: str | None = Field(None, max_length=20)
-    asset_value: int | None = Field(None, ge=0, le=2_000_000_000)
+    asset_value: int | None = Field(None, ge=1, le=2_000_000_000)
     tags: str | None = Field(None, max_length=1000)
     description: str | None = Field(None, max_length=5000)
 

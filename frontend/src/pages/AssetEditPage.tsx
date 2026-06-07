@@ -167,6 +167,10 @@ export default function AssetEditPage() {
   const handleSave = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!form.name.trim()) { setError(MESSAGES.ERR_NAME_REQUIRED); return; }
+    if (!form.hardware) { setError(MESSAGES.ERR_HARDWARE_REQUIRED); return; }
+    if (!form.condition) { setError(MESSAGES.ERR_CONDITION_REQUIRED); return; }
+    if (!form.asset_value) { setError(MESSAGES.ERR_ASSET_VALUE_REQUIRED); return; }
+    if (Number(form.asset_value) < 1) { setError(MESSAGES.ERR_ASSET_VALUE_INVALID); return; }
     setSaving(true);
     setError("");
     try {
@@ -295,7 +299,7 @@ export default function AssetEditPage() {
             </div>
           </Field>
 
-          <Field label="ハード">
+          <Field label="ハード" required>
             <select className={selectClass} value={form.hardware} onChange={(e) => set("hardware", e.target.value)} disabled={!isAdmin}>
               <option value="">選択してください</option>
               {hardware.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -329,7 +333,7 @@ export default function AssetEditPage() {
             <input className={inputClass} value={form.release_year} onChange={(e) => set("release_year", e.target.value)} placeholder="例: 1992" maxLength={10} readOnly={!isAdmin} />
           </Field>
 
-          <Field label="状態">
+          <Field label="状態" required>
             <select className={selectClass} value={form.condition} onChange={(e) => set("condition", e.target.value)} disabled={!isAdmin}>
               <option value="">選択してください</option>
               {condition.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -342,7 +346,7 @@ export default function AssetEditPage() {
             </select>
           </Field>
 
-          <Field label="資産評価額（円）">
+          <Field label="資産評価額（円）" required>
             <input
               className={inputClass}
               type="text"
