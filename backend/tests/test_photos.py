@@ -1,0 +1,196 @@
+"""Tests for photo management on assets and the /api/photos serving endpoints."""
+
+import io
+
+import pytest
+from PIL import Image
+
+from app.messages import ERR_ASSET_NOT_FOUND, ERR_PHOTO_NOT_FOUND, ERR_THUMBNAIL_NOT_FOUND
+
+from .conftest import make_image_bytes
+
+
+@pytest.fixture
+def asset_with_photos(client, create_asset):
+    """An asset created with two photos; returns the asset JSON body."""
+    created = create_asset()
+    resp = client.post(
+        f"/api/assets/{created['id']}/photos",
+        files=[
+            ("photos", ("a.png", make_image_bytes(), "image/png")),
+            ("photos", ("b.png", make_image_bytes(color=(10, 200, 10)), "image/png")),
+        ],
+    )
+    assert resp.status_code == 200, resp.text
+    return resp.json()
+
+
+# ── add photos ───────────────────────────────────────────
+def test_add_photos(asset_with_photos):
+    photos = asset_with_photos["photos"]
+    assert len(photos) == 2
+    assert [p["file_name"] for p in photos] == ["a.png", "b.png"]
+    assert [p["sort_order"] for p in photos] == [0, 1]
+
+
+def test_add_photos_appends_after_existing(client, asset_with_photos):
+    asset_id = asset_with_photos["id"]
+    resp = client.post(
+        f"/api/assets/{asset_id}/photos",
+        files=[("photos", ("c.png", make_image_bytes(), "image/png"))],
+    )
+    body = resp.json()
+    assert len(body["photos"]) == 3
+    # new photo's sort_order continues past the existing max
+    assert body["photos"][-1]["sort_order"] == 2
+
+
+def test_add_photos_asset_not_found(client):
+    resp = client.post(
+        "/api/assets/99999/photos",
+        files=[("photos", ("a.png", make_image_bytes(), "image/png"))],
+    )
+    assert resp.status_code == 404
+    assert resp.json()["detail"] == ERR_ASSET_NOT_FOUND
+
+
+def test_add_photos_rejects_non_image(client, create_asset):
+    created = create_asset()
+    resp = client.post(
+        f"/api/assets/{created['id']}/photos",
+        files=[("photos", ("a.png", b"nope", "image/png"))],
+    )
+    assert resp.status_code == 422
+
+
+# ── reorder ──────────────────────────────────────────────
+def test_reorder_photos(client, asset_with_photos):
+    asset_id = asset_with_photos["id"]
+    ids = [p["id"] for p in asset_with_photos["photos"]]
+    reversed_ids = list(reversed(ids))
+    resp = client.put(
+        f"/api/assets/{asset_id}/photos/reorder",
+        json={"photo_ids": reversed_ids},
+    )
+    assert resp.status_code == 200
+    # response photos are ordered by sort_order, so order should now be reversed
+    assert [p["id"] for p in resp.json()["photos"]] == reversed_ids
+
+
+def test_reorder_ignores_unknown_ids(client, asset_with_photos):
+    asset_id = asset_with_photos["id"]
+    ids = [p["id"] for p in asset_with_photos["photos"]]
+    resp = client.put(
+        f"/api/assets/{asset_id}/photos/reorder",
+        json={"photo_ids": [99999, *ids]},
+    )
+    assert resp.status_code == 200
+    assert len(resp.json()["photos"]) == 2
+
+
+def test_reorder_asset_not_found(client):
+    resp = client.put("/api/assets/99999/photos/reorder", json={"photo_ids": [1]})
+    assert resp.status_code == 404
+
+
+# ── rotate ───────────────────────────────────────────────
+def test_rotate_photo_90_degrees(client, asset_with_photos):
+    asset_id = asset_with_photos["id"]
+    photo = asset_with_photos["photos"][0]
+
+    # original image is 64x48 (landscape)
+    before = client.get(f"/api/photos/{photo['id']}")
+    w0, h0 = Image.open(io.BytesIO(before.content)).size
+    assert (w0, h0) == (64, 48)
+
+    resp = client.post(
+        f"/api/assets/{asset_id}/photos/{photo['id']}/rotate",
+        json={"degrees": 90},
+    )
+    assert resp.status_code == 200
+
+    after = client.get(f"/api/photos/{photo['id']}")
+    w1, h1 = Image.open(io.BytesIO(after.content)).size
+    # a 90° rotation swaps width and height
+    assert (w1, h1) == (48, 64)
+
+
+def test_rotate_photo_zero_is_noop(client, asset_with_photos):
+    asset_id = asset_with_photos["id"]
+    photo = asset_with_photos["photos"][0]
+    resp = client.post(
+        f"/api/assets/{asset_id}/photos/{photo['id']}/rotate",
+        json={"degrees": 0},
+    )
+    assert resp.status_code == 200
+    assert resp.json()["id"] == photo["id"]
+
+
+def test_rotate_photo_rejects_out_of_range(client, asset_with_photos):
+    asset_id = asset_with_photos["id"]
+    photo = asset_with_photos["photos"][0]
+    resp = client.post(
+        f"/api/assets/{asset_id}/photos/{photo['id']}/rotate",
+        json={"degrees": 400},
+    )
+    assert resp.status_code == 422
+
+
+def test_rotate_photo_not_found(client, create_asset):
+    created = create_asset()
+    resp = client.post(
+        f"/api/assets/{created['id']}/photos/99999/rotate",
+        json={"degrees": 90},
+    )
+    assert resp.status_code == 404
+
+
+# ── delete photo ─────────────────────────────────────────
+def test_delete_photo(client, asset_with_photos):
+    asset_id = asset_with_photos["id"]
+    photo = asset_with_photos["photos"][0]
+    resp = client.delete(f"/api/assets/{asset_id}/photos/{photo['id']}")
+    assert resp.status_code == 204
+
+    remaining = client.get(f"/api/assets/{asset_id}").json()["photos"]
+    assert photo["id"] not in [p["id"] for p in remaining]
+    assert len(remaining) == 1
+
+
+def test_delete_photo_not_found(client, create_asset):
+    created = create_asset()
+    resp = client.delete(f"/api/assets/{created['id']}/photos/99999")
+    assert resp.status_code == 404
+    assert resp.json()["detail"] == ERR_PHOTO_NOT_FOUND
+
+
+# ── serving photos ───────────────────────────────────────
+def test_serve_photo_returns_bytes_with_mime(client, asset_with_photos):
+    photo = asset_with_photos["photos"][0]
+    resp = client.get(f"/api/photos/{photo['id']}")
+    assert resp.status_code == 200
+    assert resp.headers["content-type"] == "image/png"
+    assert resp.headers["cache-control"] == "no-cache, no-store, must-revalidate"
+    assert len(resp.content) > 0
+
+
+def test_serve_thumb(client, asset_with_photos):
+    photo = asset_with_photos["photos"][0]
+    resp = client.get(f"/api/photos/{photo['id']}/thumb")
+    assert resp.status_code == 200
+    assert resp.headers["content-type"] == "image/jpeg"
+    # thumbnail fits within the 320x320 bounding box
+    w, h = Image.open(io.BytesIO(resp.content)).size
+    assert w <= 320 and h <= 320
+
+
+def test_serve_photo_not_found(client):
+    resp = client.get("/api/photos/99999")
+    assert resp.status_code == 404
+    assert resp.json()["detail"] == ERR_PHOTO_NOT_FOUND
+
+
+def test_serve_thumb_not_found(client):
+    resp = client.get("/api/photos/99999/thumb")
+    assert resp.status_code == 404
+    assert resp.json()["detail"] == ERR_THUMBNAIL_NOT_FOUND
