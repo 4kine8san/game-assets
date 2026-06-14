@@ -89,16 +89,21 @@ def image_bytes():
     return make_image_bytes()
 
 
+# Minimal valid multipart form data for creating an asset. Single source of
+# truth shared by the asset_form fixture and the create_asset factory below.
+DEFAULT_ASSET_FORM = {
+    "name": "ゼルダの伝説",
+    "asset_category": "consumer",
+    "hardware": "switch",
+    "condition": "new",
+    "asset_value": "8000",
+}
+
+
 @pytest.fixture
 def asset_form():
-    """Minimal valid multipart form data for creating an asset."""
-    return {
-        "name": "ゼルダの伝説",
-        "asset_category": "consumer",
-        "hardware": "switch",
-        "condition": "new",
-        "asset_value": "8000",
-    }
+    """A fresh copy of the minimal valid form data for creating an asset."""
+    return dict(DEFAULT_ASSET_FORM)
 
 
 @pytest.fixture
@@ -106,13 +111,7 @@ def create_asset(client):
     """Factory that POSTs an asset and returns the created JSON body."""
 
     def _create(**overrides):
-        data = {
-            "name": "ゼルダの伝説",
-            "asset_category": "consumer",
-            "hardware": "switch",
-            "condition": "new",
-            "asset_value": "8000",
-        }
+        data = dict(DEFAULT_ASSET_FORM)
         data.update({k: str(v) for k, v in overrides.items()})
         resp = client.post("/api/assets", data=data)
         assert resp.status_code == 201, resp.text
