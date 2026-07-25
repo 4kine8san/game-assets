@@ -223,18 +223,19 @@ def get_asset(asset_id: int, db: Session = Depends(get_db)):
 # ── create ───────────────────────────────────────────────
 @router.post("", response_model=AssetResponse, status_code=201)
 async def create_asset(
+    # max_length は models.py のカラム定義 (String(n)) に合わせる(超過は DB エラー → 500 になるため)。
     name: str = Form(..., max_length=255),
-    asset_category: str = Form("consumer", max_length=50),
-    hardware: str = Form(..., min_length=1, max_length=100),
+    asset_category: str = Form("consumer", max_length=20),
+    hardware: str = Form(..., min_length=1, max_length=50),
     maker: str | None = Form(None, max_length=255),
     genre: str | None = Form(None, max_length=100),
     edition: str | None = Form(None, max_length=100),
-    official_url: str | None = Form(None, max_length=2048),
+    official_url: str | None = Form(None, max_length=500),
     release_year: str | None = Form(None, max_length=10),
-    condition: str = Form(..., min_length=1, max_length=50),
+    condition: str = Form(..., min_length=1, max_length=20),
     ownership_status: str = Form("holding", max_length=20),
     asset_value: int = Form(..., ge=1, le=2_000_000_000),
-    tags: str | None = Form(None, max_length=1000),
+    tags: str | None = Form(None, max_length=500),
     description: str | None = Form(None, max_length=5000),
     photos: list[UploadFile] = File(default=[]),
     db: Session = Depends(get_db),

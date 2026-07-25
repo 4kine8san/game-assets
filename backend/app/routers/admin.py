@@ -1,4 +1,6 @@
 import os
+import secrets
+
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
@@ -16,6 +18,7 @@ def verify_admin(req: PasswordVerifyRequest):
     admin_password = os.environ.get("ADMIN_PASSWORD", "")
     if not admin_password:
         raise HTTPException(status_code=500, detail=ERR_ADMIN_PASSWORD_NOT_SET)
-    if req.password != admin_password:
+    # タイミング攻撃を避けるため定数時間比較を使う
+    if not secrets.compare_digest(req.password, admin_password):
         raise HTTPException(status_code=401, detail=ERR_ADMIN_WRONG_PASSWORD)
     return {"ok": True}

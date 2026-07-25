@@ -54,8 +54,10 @@ export default function AssetListPage() {
   const [downloading, setDownloading] = useState(false);
   const [dlError, setDlError] = useState("");
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const loadSeqRef = useRef(0); // 古いレスポンスが後着して新しい結果を上書きするのを防ぐ
 
   const load = useCallback(async (f: AssetFilters, p: number) => {
+    const seq = ++loadSeqRef.current;
     setLoading(true);
     setLoadError("");
     try {
@@ -69,11 +71,13 @@ export default function AssetListPage() {
         sort_by: f.sort_by || "name",
         sort_dir: f.sort_dir || "asc",
       });
+      if (seq !== loadSeqRef.current) return; // より新しいリクエストが発行済み
       setData(res);
     } catch {
+      if (seq !== loadSeqRef.current) return;
       setLoadError(MESSAGES.ERR_FETCH_FAILED);
     } finally {
-      setLoading(false);
+      if (seq === loadSeqRef.current) setLoading(false);
     }
   }, []);
 

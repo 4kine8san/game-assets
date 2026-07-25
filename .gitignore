@@ -71,4 +71,4 @@ frontend/.vite/
 # OS
 .DS_Store
 Thumbs.db
-Desktop.ini
+Desktop.ini.claude/settings.local.json
