@@ -1,7 +1,7 @@
 # EC2 1台に backend + frontend(nginx) + PostgreSQL を同居させる構成
 services:
   db:
-    image: postgres:16
+    image: postgres:19
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
