@@ -1,5 +1,5 @@
 # FastAPI バックエンド用イメージ
-FROM python:3.12-slim
+FROM python:3.15-slim
 
 # Pillow など一部パッケージが実行時に必要とする共有ライブラリ
 RUN apt-get update \
