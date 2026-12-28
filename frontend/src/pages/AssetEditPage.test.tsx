@@ -1,0 +1,94 @@
+import { screen, waitFor } from "@testing-library/react";
+import type { UserEvent } from "@testing-library/user-event";
+import { beforeEach, expect, it, vi } from "vitest";
+import * as api from "../api/assets";
+import { MESSAGES } from "../constants/messages";
+import { ASSET, findField, photoInput, renderApp } from "../test/renderApp";
+
+vi.mock("../api/masters", () => import("../test/mockMasters"));
+vi.mock("../api/assets");
+
+const NEW_PHOTO = new File(["x"], "new.jpg", { type: "image/jpeg" });
+
+beforeEach(() => {
+  vi.stubGlobal("confirm", () => true);
+  vi.mocked(api.fetchAssets).mockResolvedValue({
+    items: [],
+    total: 0,
+    page: 1,
+    limit: 50,
+    total_pages: 1,
+  });
+  vi.mocked(api.fetchAsset).mockImplementation(async (id) => ({ ...ASSET, id }));
+  vi.mocked(api.addPhotos).mockResolvedValue({
+    ...ASSET,
+    photos: [...ASSET.photos, { ...ASSET.photos[0], id: 12 }],
+  });
+});
+
+async function openEditPage() {
+  const user = renderApp("/assets/1/edit");
+  await screen.findByText("a.jpg");
+  await screen.findByRole("option", { name: "Switch" });
+  return user;
+}
+const save = (user: UserEvent) => user.click(screen.getByRole("button", { name: "保存する" }));
+
+it("資産名を空にすると保存しない", async () => {
+  const user = await openEditPage();
+  await user.clear(await findField("資産名"));
+  await save(user);
+  expect(screen.getByText(MESSAGES.ERR_NAME_REQUIRED)).toBeTruthy();
+  expect(api.updateAsset).not.toHaveBeenCalled();
+});
+
+it("写真の削除・回転・追加と、最終的な並び順を送る", async () => {
+  const user = await openEditPage();
+  await user.click(screen.getAllByTitle("削除")[0]);
+  await user.click(screen.getByTitle("左90°"));
+  await user.upload(photoInput(), NEW_PHOTO);
+  await save(user);
+  await waitFor(() => expect(window.location.pathname).toBe("/"));
+  expect(api.updateAsset).toHaveBeenCalledWith(
+    1,
+    expect.objectContaining({ name: ASSET.name, asset_value: 8000, maker: null }),
+  );
+  expect(api.deletePhoto).toHaveBeenCalledExactlyOnceWith(1, 10);
+  expect(api.rotatePhoto).toHaveBeenCalledExactlyOnceWith(1, 11, 270);
+  expect(api.reorderPhotos).toHaveBeenCalledWith(1, [11, 12]);
+});
+
+it("写真を入れ替えた順に送る", async () => {
+  const user = await openEditPage();
+  await user.click(screen.getAllByTitle("下へ")[0]);
+  await save(user);
+  await waitFor(() => expect(api.reorderPhotos).toHaveBeenCalledWith(1, [11, 10]));
+});
+
+it("管理者でなければ保存できない", async () => {
+  renderApp("/assets/1/edit", { isAdmin: false });
+  await screen.findByText("閲覧モード");
+  expect(screen.queryByRole("button", { name: "保存する" })).toBeNull();
+});
+
+it.fails("GA-B5: 途中で失敗した保存をやり直しても、済んだ写真の削除は繰り返さない", async () => {
+  vi.mocked(api.addPhotos).mockRejectedValueOnce(new Error());
+  const user = await openEditPage();
+  await user.click(screen.getAllByTitle("削除")[0]);
+  await user.upload(photoInput(), NEW_PHOTO);
+  await save(user);
+  await screen.findByText(MESSAGES.ERR_SAVE_FAILED);
+  await save(user);
+  await waitFor(() => expect(window.location.pathname).toBe("/"));
+  expect(api.deletePhoto).toHaveBeenCalledTimes(1);
+});
+
+it.fails("GA-B6: コピーした資産の編集画面に、前の未保存の写真を持ち越さない", async () => {
+  vi.mocked(api.copyAsset).mockResolvedValue({ ...ASSET, id: 2 });
+  const user = await openEditPage();
+  await user.upload(photoInput(), NEW_PHOTO);
+  await user.click(screen.getByRole("button", { name: /コピーを作成/ }));
+  await waitFor(() => expect(api.fetchAsset).toHaveBeenCalledWith(2));
+  await screen.findByText("a.jpg");
+  expect(screen.queryByText("new.jpg")).toBeNull();
+});

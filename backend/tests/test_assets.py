@@ -4,6 +4,9 @@ import csv
 import io
 import json
 
+import pytest
+from sqlalchemy.exc import IntegrityError
+
 from app.messages import COPY_NAME_SUFFIX, ERR_ASSET_NOT_FOUND
 from app.models import Asset
 
@@ -144,7 +147,7 @@ def test_deleted_asset_excluded_from_list(client, create_asset):
 
 # ── copy ─────────────────────────────────────────────────
 def test_copy_asset(client, create_asset):
-    src = create_asset(name="オリジナル", maker="Capcom", ownership_status="sold")
+    src = create_asset(name="オリジナル", maker="Capcom", ownership_status="transferred")
     resp = client.post(f"/api/assets/{src['id']}/copy")
     assert resp.status_code == 201
     body = resp.json()
@@ -193,9 +196,9 @@ def test_list_search_matches_name_and_maker(client, create_asset):
 
 def test_list_filter_by_ownership_status(client, create_asset):
     create_asset(name="持っている", ownership_status="holding")
-    create_asset(name="売った", ownership_status="sold")
-    body = client.get("/api/assets", params={"ownership_status": "sold"}).json()
-    assert [a["name"] for a in body["items"]] == ["売った"]
+    create_asset(name="譲った", ownership_status="transferred")
+    body = client.get("/api/assets", params={"ownership_status": "transferred"}).json()
+    assert [a["name"] for a in body["items"]] == ["譲った"]
 
 
 def test_list_sort_by_value_desc(client, create_asset):
@@ -271,3 +274,19 @@ def test_download_respects_filters(client, create_asset):
     resp = client.get("/api/assets/download", params={"format": "json", "hardware": "switch"})
     rows = json.loads(resp.content.decode("utf-8"))
     assert [r["name"] for r in rows] == ["switch機"]
+
+
+@pytest.mark.xfail(raises=AssertionError, reason="GA-B1: 保有状況の絞り込みが効かない")
+def test_download_respects_ownership_status(client, create_asset):
+    create_asset(name="持っている", ownership_status="holding")
+    create_asset(name="譲った", ownership_status="transferred")
+    params = {"format": "json", "ownership_status": "transferred"}
+    rows = client.get("/api/assets/download", params=params).json()
+    assert [r["name"] for r in rows] == ["譲った"]
+
+
+@pytest.mark.parametrize("field", ["name", "asset_category", "ownership_status"])
+@pytest.mark.xfail(raises=IntegrityError, reason="GA-B11: 必須項目の null が DB エラーになる")
+def test_update_rejects_null_for_required_field(client, create_asset, field):
+    asset = create_asset()
+    assert client.put(f"/api/assets/{asset['id']}", json={field: None}).status_code == 422

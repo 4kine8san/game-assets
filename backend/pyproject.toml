@@ -1,4 +1,6 @@
 [tool.pytest.ini_options]
+# 直したバグの xfail を外し忘れると失敗させる
+xfail_strict = true
 pythonpath = ["."]
 testpaths = ["tests"]
 addopts = "-ra"
