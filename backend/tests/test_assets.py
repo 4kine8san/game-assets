@@ -201,9 +201,7 @@ def test_list_filter_by_ownership_status(client, create_asset):
 def test_list_sort_by_value_desc(client, create_asset):
     create_asset(name="安い", asset_value=1000)
     create_asset(name="高い", asset_value=9000)
-    body = client.get(
-        "/api/assets", params={"sort_by": "asset_value", "sort_dir": "desc"}
-    ).json()
+    body = client.get("/api/assets", params={"sort_by": "asset_value", "sort_dir": "desc"}).json()
     assert [a["name"] for a in body["items"]] == ["高い", "安い"]
 
 

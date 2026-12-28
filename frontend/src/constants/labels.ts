@@ -15,26 +15,26 @@ export const STATS_X_OPTIONS = [
 ];
 
 export const OWNERSHIP_STATUS_OPTIONS = [
-  { value: "holding",     label: "保有中" },
-  { value: "listed",      label: "出品中" },
+  { value: "holding", label: "保有中" },
+  { value: "listed", label: "出品中" },
   { value: "negotiating", label: "交渉中" },
-  { value: "shipped",     label: "送付済" },
+  { value: "shipped", label: "送付済" },
   { value: "transferred", label: "譲渡済" },
 ];
 
 export const OWNERSHIP_STATUS_LABEL: Record<string, string> = {
-  holding:     "保有中",
-  listed:      "出品中",
+  holding: "保有中",
+  listed: "出品中",
   negotiating: "交渉中",
-  shipped:     "送付済",
+  shipped: "送付済",
   transferred: "譲渡済",
 };
 
 export const OWNERSHIP_STATUS_COLOR: Record<string, { bg: string; text: string }> = {
-  holding:     { bg: "#f1f5f9", text: "#475569" },
-  listed:      { bg: "#fef3c7", text: "#92400e" },
+  holding: { bg: "#f1f5f9", text: "#475569" },
+  listed: { bg: "#fef3c7", text: "#92400e" },
   negotiating: { bg: "#ffedd5", text: "#9a3412" },
-  shipped:     { bg: "#dbeafe", text: "#1e40af" },
+  shipped: { bg: "#dbeafe", text: "#1e40af" },
   transferred: { bg: "#e2e8f0", text: "#64748b" },
 };
 

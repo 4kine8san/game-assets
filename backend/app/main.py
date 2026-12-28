@@ -27,7 +27,9 @@ app = FastAPI(title=APP_TITLE, version=APP_VERSION)
 
 _cors_origins = [
     o.strip()
-    for o in os.environ.get("CORS_ORIGINS", "http://localhost:5173,http://localhost:3000").split(",")
+    for o in os.environ.get("CORS_ORIGINS", "http://localhost:5173,http://localhost:3000").split(
+        ","
+    )
     if o.strip()
 ]
 

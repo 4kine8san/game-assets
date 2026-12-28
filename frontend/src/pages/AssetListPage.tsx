@@ -40,7 +40,9 @@ export default function AssetListPage() {
     try {
       const s = sessionStorage.getItem("assetListFilters");
       return s ? (JSON.parse(s) as AssetFilters) : INIT_FILTERS;
-    } catch { return INIT_FILTERS; }
+    } catch {
+      return INIT_FILTERS;
+    }
   });
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
@@ -48,7 +50,9 @@ export default function AssetListPage() {
   const [viewMode, setViewMode] = useState<ViewMode>(() => {
     try {
       return (sessionStorage.getItem("assetListViewMode") as ViewMode) || "medium";
-    } catch { return "medium"; }
+    } catch {
+      return "medium";
+    }
   });
   const [dlFormat, setDlFormat] = useState<"csv" | "json">("csv");
   const [downloading, setDownloading] = useState(false);
@@ -62,7 +66,8 @@ export default function AssetListPage() {
     setLoadError("");
     try {
       const res = await fetchAssets({
-        page: p, limit: LIMIT,
+        page: p,
+        limit: LIMIT,
         search: f.search || undefined,
         asset_category: f.asset_category || undefined,
         hardware: f.hardware || undefined,
@@ -84,7 +89,9 @@ export default function AssetListPage() {
   useEffect(() => {
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = setTimeout(() => load(filters, page), 300);
-    return () => { if (timerRef.current) clearTimeout(timerRef.current); };
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
   }, [filters, page, load]);
 
   useEffect(() => {
@@ -95,7 +102,10 @@ export default function AssetListPage() {
     sessionStorage.setItem("assetListViewMode", viewMode);
   }, [viewMode]);
 
-  const handleFilterChange = (f: AssetFilters) => { setFilters(f); setPage(1); };
+  const handleFilterChange = (f: AssetFilters) => {
+    setFilters(f);
+    setPage(1);
+  };
 
   const handleAdminToggle = () => {
     if (isAdmin) {
@@ -142,9 +152,17 @@ export default function AssetListPage() {
   return (
     <div className="max-w-[1400px] mx-auto px-6 py-7 min-h-screen">
       {showPwModal && (
-        <div className="fixed inset-0 bg-black/50 z-[1000] flex items-center justify-center" onClick={() => setShowPwModal(false)}>
-          <div className="bg-white rounded-2xl p-8 w-full max-w-[400px] shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <h2 className="m-0 mb-2 text-xl font-extrabold text-slate-900">管理者モードに切り替え</h2>
+        <div
+          className="fixed inset-0 bg-black/50 z-[1000] flex items-center justify-center"
+          onClick={() => setShowPwModal(false)}
+        >
+          <div
+            className="bg-white rounded-2xl p-8 w-full max-w-[400px] shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 className="m-0 mb-2 text-xl font-extrabold text-slate-900">
+              管理者モードに切り替え
+            </h2>
             <p className="m-0 mb-5 text-sm text-slate-500">管理者パスワードを入力してください</p>
             <form onSubmit={handlePwSubmit}>
               <input
@@ -155,10 +173,22 @@ export default function AssetListPage() {
                 placeholder="パスワード"
                 autoFocus
               />
-              {pwError && <div className="text-[13px] text-red-600 mb-2.5 font-semibold">{pwError}</div>}
+              {pwError && (
+                <div className="text-[13px] text-red-600 mb-2.5 font-semibold">{pwError}</div>
+              )}
               <div className="flex gap-2.5 justify-end mt-2">
-                <button type="button" className="py-2.5 px-5 text-sm border border-slate-200 rounded-lg bg-slate-50 cursor-pointer text-slate-500" onClick={() => setShowPwModal(false)}>キャンセル</button>
-                <button type="submit" className="py-2.5 px-6 text-sm font-bold rounded-lg bg-blue-600 text-white cursor-pointer disabled:opacity-50" disabled={pwLoading || !pwInput}>
+                <button
+                  type="button"
+                  className="py-2.5 px-5 text-sm border border-slate-200 rounded-lg bg-slate-50 cursor-pointer text-slate-500"
+                  onClick={() => setShowPwModal(false)}
+                >
+                  キャンセル
+                </button>
+                <button
+                  type="submit"
+                  className="py-2.5 px-6 text-sm font-bold rounded-lg bg-blue-600 text-white cursor-pointer disabled:opacity-50"
+                  disabled={pwLoading || !pwInput}
+                >
                   {pwLoading ? "確認中..." : "切り替え"}
                 </button>
               </div>
@@ -170,7 +200,9 @@ export default function AssetListPage() {
       <header className="flex justify-between items-start mb-1 flex-wrap gap-3">
         <div>
           <h1 className="m-0 text-[26px] font-extrabold text-slate-900">ゲーム資産管理</h1>
-          <p className="mt-1 m-0 text-[15px] text-slate-500">{data ? `全 ${data.total} 件` : "読み込み中..."}</p>
+          <p className="mt-1 m-0 text-[15px] text-slate-500">
+            {data ? `全 ${data.total} 件` : "読み込み中..."}
+          </p>
         </div>
         <div className="flex gap-2.5 items-center flex-wrap">
           <div className="flex border border-slate-200 rounded-lg overflow-hidden">
@@ -185,20 +217,38 @@ export default function AssetListPage() {
             ))}
           </div>
 
-          <button className="px-5 py-3 text-base font-bold bg-white text-gray-700 border border-slate-200 rounded-xl cursor-pointer whitespace-nowrap" onClick={() => navigate("/stats")}>📊 集計</button>
+          <button
+            className="px-5 py-3 text-base font-bold bg-white text-gray-700 border border-slate-200 rounded-xl cursor-pointer whitespace-nowrap"
+            onClick={() => navigate("/stats")}
+          >
+            📊 集計
+          </button>
 
           <div className="flex border border-slate-200 rounded-xl overflow-hidden">
-            <select className="py-3 px-2.5 text-sm border-r border-slate-200 bg-slate-50 cursor-pointer text-gray-700" value={dlFormat} onChange={(e) => setDlFormat(e.target.value as "csv" | "json")}>
+            <select
+              className="py-3 px-2.5 text-sm border-r border-slate-200 bg-slate-50 cursor-pointer text-gray-700"
+              value={dlFormat}
+              onChange={(e) => setDlFormat(e.target.value as "csv" | "json")}
+            >
               <option value="csv">CSV</option>
               <option value="json">JSON</option>
             </select>
-            <button className="py-3 px-4 text-sm font-bold bg-white cursor-pointer text-gray-700 whitespace-nowrap" onClick={handleDownload} disabled={downloading}>
+            <button
+              className="py-3 px-4 text-sm font-bold bg-white cursor-pointer text-gray-700 whitespace-nowrap"
+              onClick={handleDownload}
+              disabled={downloading}
+            >
               {downloading ? "処理中..." : "⬇ ダウンロード"}
             </button>
           </div>
 
           {isAdmin && (
-            <button className="px-6 py-3 text-base font-bold bg-blue-600 text-white rounded-xl cursor-pointer whitespace-nowrap" onClick={() => navigate("/register")}>＋ 資産を登録する</button>
+            <button
+              className="px-6 py-3 text-base font-bold bg-blue-600 text-white rounded-xl cursor-pointer whitespace-nowrap"
+              onClick={() => navigate("/register")}
+            >
+              ＋ 資産を登録する
+            </button>
           )}
 
           <button
@@ -210,8 +260,16 @@ export default function AssetListPage() {
         </div>
       </header>
 
-      {dlError && <div className="bg-red-50 border border-red-200 rounded-lg py-2.5 px-4 text-red-600 text-sm mt-2">{dlError}</div>}
-      {loadError && <div className="bg-red-50 border border-red-200 rounded-lg py-2.5 px-4 text-red-600 text-sm mt-2">{loadError}</div>}
+      {dlError && (
+        <div className="bg-red-50 border border-red-200 rounded-lg py-2.5 px-4 text-red-600 text-sm mt-2">
+          {dlError}
+        </div>
+      )}
+      {loadError && (
+        <div className="bg-red-50 border border-red-200 rounded-lg py-2.5 px-4 text-red-600 text-sm mt-2">
+          {loadError}
+        </div>
+      )}
 
       <FilterBar filters={filters} onChange={handleFilterChange} />
 
@@ -221,7 +279,9 @@ export default function AssetListPage() {
         <div className="text-center py-20 px-5">
           <div className="text-6xl mb-3">📂</div>
           <div className="text-lg font-bold text-slate-700 mb-2">資産が見つかりません</div>
-          <div className="text-[15px] text-slate-400">検索条件を変更するか、新しい資産を登録してください</div>
+          <div className="text-[15px] text-slate-400">
+            検索条件を変更するか、新しい資産を登録してください
+          </div>
         </div>
       ) : (
         <>
@@ -244,7 +304,10 @@ export default function AssetListPage() {
           )}
           <div
             className="grid"
-            style={{ gridTemplateColumns: GRID_COLS[viewMode], gap: viewMode === "grid" ? "6px" : "16px" }}
+            style={{
+              gridTemplateColumns: GRID_COLS[viewMode],
+              gap: viewMode === "grid" ? "6px" : "16px",
+            }}
           >
             {(data?.items ?? []).map((asset: Asset) => (
               <AssetCard
@@ -257,7 +320,13 @@ export default function AssetListPage() {
             ))}
           </div>
           {data && (
-            <Pagination page={data.page} totalPages={data.total_pages} total={data.total} limit={data.limit} onPageChange={setPage} />
+            <Pagination
+              page={data.page}
+              totalPages={data.total_pages}
+              total={data.total}
+              limit={data.limit}
+              onPageChange={setPage}
+            />
           )}
         </>
       )}

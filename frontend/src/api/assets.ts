@@ -53,13 +53,21 @@ export async function addPhotos(assetId: number, formData: FormData): Promise<As
   return data;
 }
 
-export async function rotatePhoto(assetId: number, photoId: number, degrees: number): Promise<AssetPhoto> {
-  const { data } = await api.post<AssetPhoto>(`/api/assets/${assetId}/photos/${photoId}/rotate`, { degrees });
+export async function rotatePhoto(
+  assetId: number,
+  photoId: number,
+  degrees: number,
+): Promise<AssetPhoto> {
+  const { data } = await api.post<AssetPhoto>(`/api/assets/${assetId}/photos/${photoId}/rotate`, {
+    degrees,
+  });
   return data;
 }
 
 export async function reorderPhotos(assetId: number, photoIds: number[]): Promise<Asset> {
-  const { data } = await api.put<Asset>(`/api/assets/${assetId}/photos/reorder`, { photo_ids: photoIds });
+  const { data } = await api.put<Asset>(`/api/assets/${assetId}/photos/reorder`, {
+    photo_ids: photoIds,
+  });
   return data;
 }
 
@@ -69,7 +77,10 @@ export async function deletePhoto(assetId: number, photoId: number): Promise<voi
 
 export async function downloadAssets(
   format: "csv" | "json",
-  filters: Pick<FetchAssetsParams, "search" | "asset_category" | "hardware" | "genre" | "ownership_status">
+  filters: Pick<
+    FetchAssetsParams,
+    "search" | "asset_category" | "hardware" | "genre" | "ownership_status"
+  >,
 ): Promise<void> {
   const res = await api.get("/api/assets/download", {
     params: { format, ...filters },
