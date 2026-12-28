@@ -127,7 +127,7 @@ def seed_masters(db):
         Master(master_type="hardware", value="switch", label="Nintendo Switch", sort_order=1),
         Master(master_type="hardware", value="ps5", label="PlayStation 5", sort_order=2),
         Master(master_type="genre", value="rpg", label="RPG", sort_order=1),
-        Master(master_type="category", value="consumer", label="家庭用", sort_order=1),
+        Master(master_type="category", value="consumer", label="コンシューマ", sort_order=1),
     ]
     db.add_all(rows)
     db.commit()

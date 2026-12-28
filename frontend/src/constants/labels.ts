@@ -48,7 +48,7 @@ export const CATEGORY_LABEL: Record<string, string> = {
   arcade: "アーケード",
   hardware: "ハード",
   other: "その他",
-  consumer: "家庭用",
+  consumer: "コンシューマ",
 };
 
 export const SORT_OPTIONS = [
