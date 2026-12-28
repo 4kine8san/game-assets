@@ -14,6 +14,8 @@ logging.basicConfig(
     level=logging.DEBUG,
     format="%(asctime)s %(levelname)s %(name)s %(message)s",
 )
+# httpx は INFO でリクエスト URL 全体を出力するため、RAWG の API キー (?key=) がログに残ってしまう
+logging.getLogger("httpx").setLevel(logging.WARNING)
 logger = logging.getLogger(__name__)
 
 from . import models  # noqa: E402, F401 — registers all models before create_all

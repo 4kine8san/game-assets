@@ -4,6 +4,11 @@ The external RAWG and Anthropic calls are replaced with stubs so the tests
 exercise the endpoint's orchestration and error handling without network access.
 """
 
+import asyncio
+import logging
+
+import httpx
+
 import app.routers.search as search
 from app.messages import ERR_ANTHROPIC_API_KEY_MISSING, ERR_RAWG_API_KEY_MISSING
 
@@ -91,3 +96,18 @@ def test_metadata_found_but_prices_unavailable(client, monkeypatch):
     assert body["maker"] == "セガ"
     assert body["price_used"] is None
     assert body["price_new"] is None
+
+
+def test_rawg_key_is_not_logged(monkeypatch, caplog):
+    """httpx はリクエスト URL をログに出すため、API キーが残らないことを確認する。"""
+    real_client = httpx.AsyncClient
+    transport = httpx.MockTransport(lambda request: httpx.Response(200, json={"results": []}))
+    monkeypatch.setattr(
+        search.httpx, "AsyncClient", lambda **kwargs: real_client(transport=transport, **kwargs)
+    )
+
+    # caplog.set_level(..., logger="httpx") は対策そのものを上書きするため、ルートだけ下げる
+    caplog.set_level(logging.DEBUG)
+    asyncio.run(search._fetch_metadata_from_rawg("マリオ", "SECRET-KEY"))
+
+    assert "SECRET-KEY" not in caplog.text
