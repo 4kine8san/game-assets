@@ -1,0 +1,50 @@
+# EC2 1台に backend + frontend(nginx) + PostgreSQL を同居させる構成
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: ${POSTGRES_DB:-game_assets}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # 初回起動時のみ実行される。masters テーブルを作成しマスタデータを投入する。
+      - ./backend/seed_masters.sql:/docker-entrypoint-initdb.d/01_seed_masters.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-game_assets}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-game_assets}
+      RAWG_API_KEY: ${RAWG_API_KEY}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      MAX_FILE_SIZE: ${MAX_FILE_SIZE:-104857600}
+      # フロントは同一オリジンから配信されるため、その公開URLを許可する
+      CORS_ORIGINS: ${CORS_ORIGINS}
+    expose:
+      - "8000"
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # 空 = 同一オリジン。nginx が /api を backend へプロキシする。
+        VITE_API_BASE_URL: ""
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "80:80"
+
+volumes:
+  pgdata:

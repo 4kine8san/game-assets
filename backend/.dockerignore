@@ -1,0 +1,13 @@
+.venv/
+venv/
+env/
+__pycache__/
+*.py[codz]
+.env
+.env.*
+.ruff_cache/
+.pytest_cache/
+.mypy_cache/
+*.log
+uploads/
+start.bat

@@ -82,21 +82,25 @@ export default function AssetRegisterPage() {
   const handleSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!form.name.trim()) { setError(MESSAGES.ERR_NAME_REQUIRED); return; }
+    if (!form.hardware) { setError(MESSAGES.ERR_HARDWARE_REQUIRED); return; }
+    if (!form.condition) { setError(MESSAGES.ERR_CONDITION_REQUIRED); return; }
+    if (!form.asset_value) { setError(MESSAGES.ERR_ASSET_VALUE_REQUIRED); return; }
+    if (Number(form.asset_value) < 1) { setError(MESSAGES.ERR_ASSET_VALUE_INVALID); return; }
     setError("");
     setLoading(true);
     try {
       const fd = new FormData();
       fd.append("name", form.name.trim());
       fd.append("asset_category", form.asset_category);
-      if (form.hardware) fd.append("hardware", form.hardware);
+      fd.append("hardware", form.hardware);
       if (form.maker) fd.append("maker", form.maker);
       if (form.genre) fd.append("genre", form.genre);
       if (form.edition) fd.append("edition", form.edition);
       if (form.official_url) fd.append("official_url", form.official_url);
       if (form.release_year) fd.append("release_year", form.release_year);
-      if (form.condition) fd.append("condition", form.condition);
+      fd.append("condition", form.condition);
       fd.append("ownership_status", form.ownership_status);
-      if (form.asset_value) fd.append("asset_value", form.asset_value);
+      fd.append("asset_value", form.asset_value);
       if (form.tags) fd.append("tags", form.tags);
       if (form.description) fd.append("description", form.description);
       for (const p of photos) {
@@ -151,7 +155,7 @@ export default function AssetRegisterPage() {
             </div>
           </Field>
 
-          <Field label="ハード">
+          <Field label="ハード" required>
             <select className={selectClass} value={form.hardware} onChange={(e) => set("hardware", e.target.value)}>
               <option value="">選択してください</option>
               {hardware.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -185,7 +189,7 @@ export default function AssetRegisterPage() {
             <input className={inputClass} value={form.release_year} onChange={(e) => set("release_year", e.target.value)} placeholder="例: 1992" maxLength={10} />
           </Field>
 
-          <Field label="状態">
+          <Field label="状態" required>
             <select className={selectClass} value={form.condition} onChange={(e) => set("condition", e.target.value)}>
               <option value="">選択してください</option>
               {condition.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -198,7 +202,7 @@ export default function AssetRegisterPage() {
             </select>
           </Field>
 
-          <Field label="資産評価額（円）">
+          <Field label="資産評価額（円）" required>
             <input
               className={inputClass}
               type="text"

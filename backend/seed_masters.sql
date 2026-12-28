@@ -32,6 +32,7 @@ INSERT INTO masters (master_type, value, label, sort_order) VALUES
   ('hardware','GBA','ゲームボーイアドバンス',17),
   ('hardware','GBC','ゲームボーイカラー',18),
   ('hardware','GB','ゲームボーイ',19),
+  ('hardware','NEOGEO','NEOGEO',20),
   ('genre','action','アクション',0),
   ('genre','rpg','RPG',1),
   ('genre','shooting','シューティング',2),

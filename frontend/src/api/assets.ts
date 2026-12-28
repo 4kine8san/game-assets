@@ -80,5 +80,6 @@ export async function downloadAssets(
   a.href = url;
   a.download = `assets.${format}`;
   a.click();
-  URL.revokeObjectURL(url);
+  // 同期 revoke はダウンロード開始前に Blob を破棄することがあるため遅延させる
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
