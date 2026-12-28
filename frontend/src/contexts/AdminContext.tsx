@@ -50,4 +50,6 @@ export function AdminProvider({ children }: { children: ReactNode }) {
   );
 }
 
+// Provider と対になるフックなので同じファイルに置く(開発時の Fast Refresh にのみ影響)
+// eslint-disable-next-line react-refresh/only-export-components
 export const useAdmin = () => useContext(AdminContext);

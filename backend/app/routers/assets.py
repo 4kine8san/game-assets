@@ -45,8 +45,8 @@ def _verify_image(data: bytes, filename: str) -> None:
             raise HTTPException(422, ERR_UNSUPPORTED_FILE_FORMAT)
     except HTTPException:
         raise
-    except Exception:
-        raise HTTPException(422, ERR_INVALID_IMAGE)
+    except Exception as err:
+        raise HTTPException(422, ERR_INVALID_IMAGE) from err
 
 
 def make_thumbnail(src: bytes) -> bytes | None:
@@ -223,7 +223,8 @@ def get_asset(asset_id: int, db: Session = Depends(get_db)):
 # ── create ───────────────────────────────────────────────
 @router.post("", response_model=AssetResponse, status_code=201)
 async def create_asset(
-    # max_length は models.py のカラム定義 (String(n)) に合わせる(超過は DB エラー → 500 になるため)。
+    # max_length は models.py のカラム定義 (String(n)) に合わせる
+    # (超過は DB エラー → 500 になるため)。
     name: str = Form(..., max_length=255),
     asset_category: str = Form("consumer", max_length=20),
     hardware: str = Form(..., min_length=1, max_length=50),
