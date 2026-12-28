@@ -27,7 +27,10 @@ export async function applyRotation(file: File, rotation: number): Promise<File>
       URL.revokeObjectURL(url);
       canvas.toBlob(
         (blob) => {
-          if (!blob) { reject(new Error("toBlob failed")); return; }
+          if (!blob) {
+            reject(new Error("toBlob failed"));
+            return;
+          }
           resolve(new File([blob], file.name, { type: "image/jpeg" }));
         },
         "image/jpeg",

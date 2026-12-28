@@ -54,12 +54,22 @@ export function MastersProvider({ children }: { children: ReactNode }) {
   return (
     <MastersContext.Provider value={masters}>
       {masters.mastersError && (
-        <div style={{
-          position: "fixed", top: 0, left: 0, right: 0, zIndex: 9999,
-          background: "#fef2f2", borderBottom: "2px solid #fca5a5",
-          color: "#dc2626", fontSize: "14px", fontWeight: 600,
-          padding: "10px 20px", textAlign: "center",
-        }}>
+        <div
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            right: 0,
+            zIndex: 9999,
+            background: "#fef2f2",
+            borderBottom: "2px solid #fca5a5",
+            color: "#dc2626",
+            fontSize: "14px",
+            fontWeight: 600,
+            padding: "10px 20px",
+            textAlign: "center",
+          }}
+        >
           ⚠ {masters.mastersError}
         </div>
       )}

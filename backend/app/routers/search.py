@@ -96,7 +96,9 @@ async def _fetch_metadata_from_rawg(title: str, api_key: str) -> dict:
     }
 
 
-async def _fetch_prices_via_claude(title: str, hardware: str | None) -> tuple[int | None, int | None]:
+async def _fetch_prices_via_claude(
+    title: str, hardware: str | None
+) -> tuple[int | None, int | None]:
     """Return (price_used, price_new) from Japanese market via Claude web search.
     Returns (None, None) on any error so the caller degrades gracefully.
     """

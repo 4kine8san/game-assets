@@ -26,27 +26,39 @@ export default function Pagination({ page, totalPages, total, limit, onPageChang
 
   return (
     <div className="flex items-center justify-between py-5 flex-wrap gap-2.5">
-      <span className="text-[15px] text-slate-500">{from}～{to} 件 / 全{total}件</span>
+      <span className="text-[15px] text-slate-500">
+        {from}～{to} 件 / 全{total}件
+      </span>
       <div className="flex gap-1.5 items-center">
         <button
           className={`${btnBase} border-slate-200 bg-white text-gray-700${page === 1 ? " opacity-40 cursor-not-allowed" : ""}`}
           disabled={page === 1}
           onClick={() => onPageChange(page - 1)}
-        >‹ 前へ</button>
+        >
+          ‹ 前へ
+        </button>
         {pages.map((p, i) =>
-          p === "…"
-            ? <span key={`d${i}`} className="px-1 text-slate-400">…</span>
-            : <button
-                key={p}
-                className={`${btnBase}${p === page ? " bg-blue-600 text-white border-blue-600 font-bold" : " bg-white border-slate-200 text-gray-700"}`}
-                onClick={() => onPageChange(p as number)}
-              >{p}</button>
+          p === "…" ? (
+            <span key={`d${i}`} className="px-1 text-slate-400">
+              …
+            </span>
+          ) : (
+            <button
+              key={p}
+              className={`${btnBase}${p === page ? " bg-blue-600 text-white border-blue-600 font-bold" : " bg-white border-slate-200 text-gray-700"}`}
+              onClick={() => onPageChange(p as number)}
+            >
+              {p}
+            </button>
+          ),
         )}
         <button
           className={`${btnBase} border-slate-200 bg-white text-gray-700${page === totalPages ? " opacity-40 cursor-not-allowed" : ""}`}
           disabled={page === totalPages}
           onClick={() => onPageChange(page + 1)}
-        >次へ ›</button>
+        >
+          次へ ›
+        </button>
       </div>
     </div>
   );

@@ -24,7 +24,7 @@ client.interceptors.response.use(
       message = `サーバーに接続できません (${method} ${url})`;
     }
     return Promise.reject(new Error(message));
-  }
+  },
 );
 
 export default client;

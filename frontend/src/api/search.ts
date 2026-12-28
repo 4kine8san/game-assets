@@ -13,7 +13,13 @@ export interface GameSearchResult {
   source_title: string | null;
 }
 
-export async function searchGameInfo(title: string, hardware?: string | null): Promise<GameSearchResult> {
-  const { data } = await api.post<GameSearchResult>("/api/search/game-info", { title, hardware: hardware ?? null });
+export async function searchGameInfo(
+  title: string,
+  hardware?: string | null,
+): Promise<GameSearchResult> {
+  const { data } = await api.post<GameSearchResult>("/api/search/game-info", {
+    title,
+    hardware: hardware ?? null,
+  });
   return data;
 }
