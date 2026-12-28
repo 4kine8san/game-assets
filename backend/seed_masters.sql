@@ -51,5 +51,8 @@ INSERT INTO masters (master_type, value, label, sort_order) VALUES
   ('edition','deluxe','デラックス版',3),
   ('edition','collectors','コレクターズエディション',4),
   ('edition','budget','廉価版',5),
-  ('edition','other','その他',6)
+  ('edition','other','その他',6),
+  ('condition','new','新品',1),
+  ('condition','like_new','新古品',2),
+  ('condition','used','中古',3)
 ON CONFLICT (master_type, value) DO NOTHING;
