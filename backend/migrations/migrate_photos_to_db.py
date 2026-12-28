@@ -16,47 +16,14 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from sqlalchemy import text
-
 from app.database import SessionLocal
+from migrations.photo_files import move_files_to_db
 
 
 def migrate():
-    db = SessionLocal()
-    try:
-        rows = db.execute(
-            text("SELECT id, file_path FROM asset_photos WHERE file_path IS NOT NULL")
-        ).fetchall()
-
-        if not rows:
-            print("移行対象なし")
-            return
-
-        migrated, skipped = 0, 0
-        for photo_id, file_path in rows:
-            if not file_path or not os.path.exists(file_path):
-                print(f"  スキップ id={photo_id}: ファイル不在 ({file_path})")
-                skipped += 1
-                continue
-            with open(file_path, "rb") as f:
-                data = f.read()
-            db.execute(
-                text("UPDATE asset_photos SET file_data = :data WHERE id = :id"),
-                {"data": data, "id": photo_id},
-            )
-            os.remove(file_path)
-            print(f"  移行完了 id={photo_id}: {file_path}")
-            migrated += 1
-
-        db.commit()
-        print(f"\n完了: {migrated} 件移行, {skipped} 件スキップ")
-        print("次のステップ: photos_to_db.sql の Step 3（DROP COLUMN）を実行してください")
-    except Exception as e:
-        db.rollback()
-        print(f"エラー: {e}")
-        raise
-    finally:
-        db.close()
+    with SessionLocal() as db:
+        move_files_to_db(db, path_column="file_path", data_column="file_data")
+    print("次のステップ: photos_to_db.sql の Step 3（DROP COLUMN）を実行してください")
 
 
 if __name__ == "__main__":
