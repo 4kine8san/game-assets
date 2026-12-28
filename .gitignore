@@ -72,3 +72,6 @@ frontend/.vite/
 .DS_Store
 Thumbs.db
 Desktop.ini.claude/settings.local.json
+
+# VS Code のローカル設定(共有しない)
+.vscode/
