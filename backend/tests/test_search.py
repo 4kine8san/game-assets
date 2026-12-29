@@ -6,8 +6,11 @@ exercise the endpoint's orchestration and error handling without network access.
 
 import asyncio
 import logging
+from types import SimpleNamespace
 
 import httpx
+import pytest
+from fastapi import HTTPException
 
 import app.routers.search as search
 from app.messages import ERR_ANTHROPIC_API_KEY_MISSING, ERR_RAWG_API_KEY_MISSING
@@ -111,3 +114,104 @@ def test_rawg_key_is_not_logged(monkeypatch, caplog):
     asyncio.run(search._fetch_metadata_from_rawg("マリオ", "SECRET-KEY"))
 
     assert "SECRET-KEY" not in caplog.text
+
+
+# ── RAWG の応答の読み取り ────────────────────────────────
+@pytest.fixture
+def rawg(monkeypatch):
+    """RAWG の代わりに、指定した検索結果と詳細を返す。"""
+
+    def fetch(game=None, detail=None, search_status=200):
+        def respond(request):
+            if request.url.path == "/api/games":
+                results = [game] if game else []
+                return httpx.Response(search_status, json={"results": results})
+            if detail is None:
+                return httpx.Response(500)
+            return httpx.Response(200, json=detail)
+
+        real_client = httpx.AsyncClient
+        monkeypatch.setattr(
+            search.httpx,
+            "AsyncClient",
+            lambda **kwargs: real_client(transport=httpx.MockTransport(respond), **kwargs),
+        )
+        try:
+            return asyncio.run(search._fetch_metadata_from_rawg("マリオ", "key"))
+        finally:
+            monkeypatch.setattr(search.httpx, "AsyncClient", real_client)
+
+    return fetch
+
+
+def test_rawg_fields_are_converted(rawg):
+    game = {
+        "id": 1,
+        "name": "Super Mario",
+        "released": "1985-09-13",
+        "genres": [{"slug": "massively-multiplayer"}, {"slug": "role-playing-games-rpg"}],
+    }
+    detail = {"developers": [{"name": "A"}, {"name": "B"}], "website": "https://example.com"}
+    assert rawg(game, detail) == {
+        "maker": "A, B",
+        "genre": "rpg",
+        "release_year": "1985",
+        "official_url": "https://example.com",
+        "source_title": "Super Mario",
+    }
+
+
+def test_rawg_uses_publisher_when_developer_is_unknown(rawg):
+    detail = {"developers": [], "publishers": [{"name": "任天堂"}], "website": ""}
+    result = rawg({"id": 1, "name": "x"}, detail)
+    assert result["maker"] == "任天堂"
+    assert result["official_url"] is None
+
+
+def test_rawg_keeps_search_result_when_detail_fails(rawg):
+    result = rawg({"id": 1, "name": "x", "released": None})
+    assert result["source_title"] == "x"
+    assert result["maker"] is result["release_year"] is None
+
+
+def test_rawg_without_result(rawg):
+    assert rawg() == {}
+
+
+def test_rawg_failure_is_reported_as_bad_gateway(rawg):
+    with pytest.raises(HTTPException) as error:
+        rawg(search_status=500)
+    assert error.value.status_code == 502
+
+
+# ── Claude が答えた価格の読み取り ────────────────────────
+@pytest.mark.parametrize(
+    ("answer", "expected"),
+    [
+        ('{"price_used": 3000, "price_new": 6000}', (3000, 6000)),
+        ('調べました。\n```json\n{"price_used": 3000.0, "price_new": null}\n```', (3000, None)),
+        ('{"price_used": "3000円", "price_new": 6000}', (None, 6000)),
+        ('{"price_used": 3000,}', (None, None)),
+        ("見つかりませんでした", (None, None)),
+        (RuntimeError("API エラー"), (None, None)),
+    ],
+)
+def test_prices_are_read_from_answer(monkeypatch, answer, expected):
+    async def create(**kwargs):
+        if isinstance(answer, Exception):
+            raise answer
+        blocks = [
+            SimpleNamespace(type="server_tool_use"),
+            SimpleNamespace(type="text", text=answer),
+        ]
+        return SimpleNamespace(content=blocks)
+
+    claude = SimpleNamespace(messages=SimpleNamespace(create=create))
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "x")
+    monkeypatch.setattr(search.anthropic, "AsyncAnthropic", lambda api_key: claude)
+    assert asyncio.run(search._fetch_prices_via_claude("マリオ", "fc")) == expected
+
+
+def test_prices_are_skipped_without_api_key(monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    assert asyncio.run(search._fetch_prices_via_claude("マリオ", None)) == (None, None)
