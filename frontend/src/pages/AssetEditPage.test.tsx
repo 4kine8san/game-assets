@@ -20,9 +20,11 @@ beforeEach(() => {
     total_pages: 1,
   });
   vi.mocked(api.fetchAsset).mockImplementation(async (id) => ({ ...ASSET, id }));
-  vi.mocked(api.addPhotos).mockResolvedValue({
-    ...ASSET,
-    photos: [...ASSET.photos, { ...ASSET.photos[0], id: 12 }],
+  // サーバーと同じく、削除した写真は返さない
+  vi.mocked(api.addPhotos).mockImplementation(async () => {
+    const deleted = vi.mocked(api.deletePhoto).mock.calls.map(([, photoId]) => photoId);
+    const photos = [...ASSET.photos, { ...ASSET.photos[0], id: 12 }];
+    return { ...ASSET, photos: photos.filter((p) => !deleted.includes(p.id)) };
   });
 });
 
@@ -71,19 +73,37 @@ it("管理者でなければ保存できない", async () => {
   expect(screen.queryByRole("button", { name: "保存する" })).toBeNull();
 });
 
-it.fails("GA-B5: 途中で失敗した保存をやり直しても、済んだ写真の削除は繰り返さない", async () => {
-  vi.mocked(api.addPhotos).mockRejectedValueOnce(new Error());
-  const user = await openEditPage();
-  await user.click(screen.getAllByTitle("削除")[0]);
-  await user.upload(photoInput(), NEW_PHOTO);
-  await save(user);
-  await screen.findByText(MESSAGES.ERR_SAVE_FAILED);
-  await save(user);
-  await waitFor(() => expect(window.location.pathname).toBe("/"));
-  expect(api.deletePhoto).toHaveBeenCalledTimes(1);
+it.each(["rotatePhoto", "addPhotos", "reorderPhotos"] as const)(
+  "%s で失敗した保存をやり直しても、済んだ処理は繰り返さない",
+  async (failing) => {
+    vi.mocked(api[failing]).mockRejectedValueOnce(new Error());
+    const user = await openEditPage();
+    await user.click(screen.getAllByTitle("削除")[0]);
+    await user.click(screen.getByTitle("左90°"));
+    await user.upload(photoInput(), NEW_PHOTO);
+    await save(user);
+    await screen.findByText(MESSAGES.ERR_SAVE_FAILED);
+    await save(user);
+    await waitFor(() => expect(window.location.pathname).toBe("/"));
+
+    const calls = (name: "rotatePhoto" | "addPhotos") => (name === failing ? 2 : 1);
+    expect(api.deletePhoto).toHaveBeenCalledTimes(1);
+    expect(api.rotatePhoto).toHaveBeenCalledTimes(calls("rotatePhoto"));
+    expect(api.addPhotos).toHaveBeenCalledTimes(calls("addPhotos"));
+    expect(api.reorderPhotos).toHaveBeenLastCalledWith(1, [11, 12]);
+  },
+);
+
+it("読み込みに失敗したら、保存も削除もできない", async () => {
+  vi.mocked(api.fetchAsset).mockRejectedValue(new Error());
+  const user = renderApp("/assets/1/edit");
+  await screen.findByText(MESSAGES.ERR_LOAD_FAILED);
+  expect(screen.queryByRole("button", { name: /保存する|削除する|コピーを作成/ })).toBeNull();
+  await user.click(screen.getByRole("button", { name: /一覧に戻る/ }));
+  expect(window.location.pathname).toBe("/");
 });
 
-it.fails("GA-B6: コピーした資産の編集画面に、前の未保存の写真を持ち越さない", async () => {
+it("コピーした資産の編集画面に、前の未保存の写真を持ち越さない", async () => {
   vi.mocked(api.copyAsset).mockResolvedValue({ ...ASSET, id: 2 });
   const user = await openEditPage();
   await user.upload(photoInput(), NEW_PHOTO);
