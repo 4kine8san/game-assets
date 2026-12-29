@@ -5,7 +5,6 @@ import io
 import json
 
 import pytest
-from sqlalchemy.exc import IntegrityError
 
 from app.messages import COPY_NAME_SUFFIX, ERR_ASSET_NOT_FOUND
 from app.models import Asset
@@ -276,7 +275,6 @@ def test_download_respects_filters(client, create_asset):
     assert [r["name"] for r in rows] == ["switch機"]
 
 
-@pytest.mark.xfail(raises=AssertionError, reason="GA-B1: 保有状況の絞り込みが効かない")
 def test_download_respects_ownership_status(client, create_asset):
     create_asset(name="持っている", ownership_status="holding")
     create_asset(name="譲った", ownership_status="transferred")
@@ -286,7 +284,6 @@ def test_download_respects_ownership_status(client, create_asset):
 
 
 @pytest.mark.parametrize("field", ["name", "asset_category", "ownership_status"])
-@pytest.mark.xfail(raises=IntegrityError, reason="GA-B11: 必須項目の null が DB エラーになる")
 def test_update_rejects_null_for_required_field(client, create_asset, field):
     asset = create_asset()
     assert client.put(f"/api/assets/{asset['id']}", json={field: None}).status_code == 422

@@ -96,7 +96,7 @@ def build_asset(asset: Asset) -> AssetResponse:
     )
 
 
-def _apply_filters(q, search, asset_category, hardware, genre, ownership_status=None):
+def _apply_filters(q, search, asset_category, hardware, genre, ownership_status):
     if search:
         q = q.filter(
             or_(
@@ -181,10 +181,11 @@ def download_assets(
     asset_category: str | None = Query(None),
     hardware: str | None = Query(None),
     genre: str | None = Query(None),
+    ownership_status: str | None = Query(None),
     db: Session = Depends(get_db),
 ):
     q = db.query(Asset).filter(Asset.deleted_at.is_(None))
-    q = _apply_filters(q, search, asset_category, hardware, genre)
+    q = _apply_filters(q, search, asset_category, hardware, genre, ownership_status)
     if format not in ("csv", "json"):
         raise HTTPException(400, ERR_INVALID_DOWNLOAD_FORMAT)
 

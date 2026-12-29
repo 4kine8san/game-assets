@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class PhotoResponse(BaseModel):
@@ -56,6 +56,15 @@ class AssetUpdate(BaseModel):
     asset_value: int | None = Field(None, ge=1, le=2_000_000_000)
     tags: str | None = Field(None, max_length=500)
     description: str | None = Field(None, max_length=5000)
+
+    # 省略(変更しない)はできるが、NOT NULL の列を null にはできない。
+    # 省略時は既定値の None のまま検証されないので、明示された null だけがここで弾かれる
+    @field_validator("name", "asset_category", "ownership_status")
+    @classmethod
+    def reject_null(cls, value: str | None) -> str:
+        if value is None:
+            raise ValueError("null は指定できません")
+        return value
 
 
 class PhotoReorderRequest(BaseModel):

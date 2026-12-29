@@ -1,7 +1,5 @@
 """Tests for the /api/admin/verify endpoint."""
 
-import pytest
-
 from app.messages import ERR_ADMIN_PASSWORD_NOT_SET, ERR_ADMIN_WRONG_PASSWORD
 
 
@@ -31,7 +29,6 @@ def test_verify_requires_password_field(client):
     assert resp.status_code == 422
 
 
-@pytest.mark.xfail(raises=TypeError, reason="GA-B10: 全角の誤入力が 500 エラーになる")
 def test_verify_wrong_password_with_japanese(client, monkeypatch):
     monkeypatch.setenv("ADMIN_PASSWORD", "s3cret")
     resp = client.post("/api/admin/verify", json={"password": "ひみつ"})
