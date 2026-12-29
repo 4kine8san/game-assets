@@ -51,11 +51,28 @@ interface FormState {
   description: string;
 }
 
+const toExistingPhoto = (photo: AssetPhoto): ExistingPhoto => ({
+  id: photo.id,
+  file_name: photo.file_name,
+  url: `${API_BASE_URL}${photo.url}`,
+  thumb_url: photo.thumb_url ? `${API_BASE_URL}${photo.thumb_url}` : undefined,
+  sort_order: photo.sort_order,
+  rotation: 0,
+  deleted: false,
+});
+
+/** 回転後の画像を取り直す。URL が同じままだと、ブラウザは表示中の画像を使い続ける */
+const reloadUrl = (url: string) => `${url.split("?")[0]}?t=${Date.now()}`;
+
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function AssetEditPage() {
   const { id } = useParams<{ id: string }>();
-  const assetId = Number(id);
+  // 別の資産へ移ったときに、前の資産の未保存の写真やエラーを持ち越さない
+  return <AssetEditForm key={id} assetId={Number(id)} />;
+}
+
+function AssetEditForm({ assetId }: { assetId: number }) {
   const navigate = useNavigate();
   const { isAdmin } = useAdmin();
   const { category, hardware, genre, edition, condition } = useMasters();
@@ -83,6 +100,7 @@ export default function AssetEditPage() {
   const [searchMsg, setSearchMsg] = useState("");
   const [isSearchError, setIsSearchError] = useState(false);
   const [error, setError] = useState("");
+  const [loadFailed, setLoadFailed] = useState(false);
   const [lightbox, setLightbox] = useState<string | null>(null);
 
   const closeLightbox = useCallback(() => setLightbox(null), []);
@@ -113,21 +131,11 @@ export default function AssetEditPage() {
           tags: asset.tags ?? "",
           description: asset.description ?? "",
         });
-        setExistingPhotos(
-          asset.photos.map((p: AssetPhoto) => ({
-            id: p.id,
-            file_name: p.file_name,
-            url: `${API_BASE_URL}${p.url}`,
-            thumb_url: p.thumb_url ? `${API_BASE_URL}${p.thumb_url}` : undefined,
-            sort_order: p.sort_order,
-            rotation: 0,
-            deleted: false,
-          })),
-        );
+        setExistingPhotos(asset.photos.map(toExistingPhoto));
         setLoading(false);
       })
       .catch(() => {
-        setError(MESSAGES.ERR_LOAD_FAILED);
+        setLoadFailed(true);
         setLoading(false);
       });
   }, [assetId]);
@@ -232,10 +240,29 @@ export default function AssetEditPage() {
         tags: form.tags || null,
         description: form.description || null,
       });
+      // 途中で失敗しても、やり直したときに済んだ分を繰り返さないよう、
+      // 1 つ成功するたびに画面の状態へ反映する
       const toDelete = existingPhotos.filter((p) => p.deleted);
-      for (const p of toDelete) await apiDeletePhoto(assetId, p.id);
+      for (const p of toDelete) {
+        await apiDeletePhoto(assetId, p.id);
+        setExistingPhotos((ps) => ps.filter((x) => x.id !== p.id));
+      }
       const toRotate = existingPhotos.filter((p) => !p.deleted && p.rotation !== 0);
-      for (const p of toRotate) await rotatePhoto(assetId, p.id, p.rotation);
+      for (const p of toRotate) {
+        await rotatePhoto(assetId, p.id, p.rotation);
+        setExistingPhotos((ps) =>
+          ps.map((x) =>
+            x.id === p.id
+              ? {
+                  ...x,
+                  rotation: 0,
+                  url: reloadUrl(x.url),
+                  thumb_url: x.thumb_url && reloadUrl(x.thumb_url),
+                }
+              : x,
+          ),
+        );
+      }
       let uploadedIds: number[] = [];
       if (newPhotos.length > 0) {
         const fd = new FormData();
@@ -245,9 +272,11 @@ export default function AssetEditPage() {
         }
         const updated = await addPhotos(assetId, fd);
         const prevIds = new Set(existingPhotos.map((p) => p.id));
-        uploadedIds = updated.photos
-          .filter((p: AssetPhoto) => !prevIds.has(p.id))
-          .map((p: AssetPhoto) => p.id);
+        const uploaded = updated.photos.filter((p) => !prevIds.has(p.id));
+        uploadedIds = uploaded.map((p) => p.id);
+        setExistingPhotos((ps) => [...ps, ...uploaded.map(toExistingPhoto)]);
+        setNewPhotos([]);
+        for (const np of newPhotos) URL.revokeObjectURL(np.previewUrl);
       }
       const visibleExisting = existingPhotos.filter((p) => !p.deleted).map((p) => p.id);
       const finalOrder = [...visibleExisting, ...uploadedIds];
@@ -288,6 +317,20 @@ export default function AssetEditPage() {
 
   if (loading)
     return <div className="text-center p-20 text-base text-slate-500">読み込み中...</div>;
+
+  // 空のフォームを出すと、そのまま保存して元の値を消してしまえるため、エラーだけを表示する
+  if (loadFailed)
+    return (
+      <div className="flex flex-col items-center gap-5 p-20">
+        <p className="m-0 text-base font-semibold text-red-600">{MESSAGES.ERR_LOAD_FAILED}</p>
+        <button
+          className="py-2.5 px-4 text-[15px] border border-slate-200 rounded-lg bg-white cursor-pointer text-slate-600"
+          onClick={() => navigate("/")}
+        >
+          ← 一覧に戻る
+        </button>
+      </div>
+    );
 
   const visiblePhotos = existingPhotos.filter((p) => !p.deleted);
   const allPhotoCount = visiblePhotos.length + newPhotos.length;

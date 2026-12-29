@@ -81,7 +81,6 @@ def test_aggregate_accepts_axis(client, create_asset, x_axis):
     assert [i["value"] for i in body["items"]] == [1.0]
 
 
-@pytest.mark.xfail(raises=AssertionError, reason="GA-B2: 画面で選べる「保有状況」が 400 になる")
 def test_aggregate_by_ownership_status(client, create_asset):
     create_asset(ownership_status="listed")
     resp = client.get("/api/stats/aggregate", params={"x_axis": "ownership_status"})

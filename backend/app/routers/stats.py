@@ -15,6 +15,7 @@ X_AXIS_COLS = {
     "asset_category": Asset.asset_category,
     "edition": Asset.edition,
     "release_year": Asset.release_year,
+    "ownership_status": Asset.ownership_status,
 }
 
 
