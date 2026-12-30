@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { fetchStats } from "../api/stats";
 import { MESSAGES } from "../constants/messages";
@@ -38,16 +38,34 @@ it("取得に失敗したら知らせる", async () => {
   expect(await screen.findByText(MESSAGES.ERR_FETCH_FAILED)).toBeTruthy();
 });
 
-it.fails("GA-B7: 平均評価額では、平均どうしの合計を表示しない", async () => {
+it("平均評価額では、平均どうしの合計を表示しない", async () => {
   vi.mocked(fetchStats).mockResolvedValueOnce(stats("平均評価額", 8000, 500));
   await openAndSelect("avg_value");
   await screen.findByText("¥8,000");
   expect(screen.queryByText("¥8,500")).toBeNull();
+  expect(screen.queryByText(/合計:/)).toBeNull();
+  expect(screen.getByText("2 カテゴリ")).toBeTruthy();
 });
 
-it.fails("GA-B12: 切り替えに失敗したとき、前の件数に円を付けて表示しない", async () => {
+it("切り替えに失敗したとき、前の件数に円を付けて表示しない", async () => {
   vi.mocked(fetchStats).mockRejectedValueOnce(new Error());
   await openAndSelect("total_value");
   await screen.findByText(MESSAGES.ERR_FETCH_FAILED);
   expect(screen.queryByText("¥12")).toBeNull();
+});
+
+it("続けて切り替えたとき、遅れて届いた前の結果で上書きしない", async () => {
+  let respondLate: (result: ReturnType<typeof stats>) => void = () => {};
+  vi.mocked(fetchStats)
+    .mockReturnValueOnce(new Promise((resolve) => (respondLate = resolve)))
+    .mockResolvedValueOnce(stats("平均評価額", 700));
+  const user = renderApp("/stats");
+  await screen.findByText("12件");
+  const yAxis = screen.getAllByRole("combobox")[1];
+  await user.selectOptions(yAxis, "total_value");
+  await user.selectOptions(yAxis, "avg_value");
+  await screen.findByText("¥700");
+  await act(async () => respondLate(stats("合計評価額", 8000)));
+  expect(screen.getByText("¥700")).toBeTruthy();
+  expect(screen.queryByText("¥8,000")).toBeNull();
 });
