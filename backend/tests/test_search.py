@@ -121,8 +121,10 @@ def test_rawg_key_is_not_logged(monkeypatch, caplog):
 def rawg(monkeypatch):
     """RAWG の代わりに、指定した検索結果と詳細を返す。"""
 
-    def fetch(game=None, detail=None, search_status=200):
+    def fetch(game=None, detail=None, search_status=200, unreachable=None):
         def respond(request):
+            if request.url.path == unreachable:
+                raise httpx.ConnectTimeout("接続できません")
             if request.url.path == "/api/games":
                 results = [game] if game else []
                 return httpx.Response(search_status, json={"results": results})
@@ -174,13 +176,19 @@ def test_rawg_keeps_search_result_when_detail_fails(rawg):
     assert result["maker"] is result["release_year"] is None
 
 
+def test_rawg_keeps_search_result_when_detail_is_unreachable(rawg):
+    result = rawg({"id": 1, "name": "x"}, unreachable="/api/games/1")
+    assert (result["source_title"], result["maker"]) == ("x", None)
+
+
 def test_rawg_without_result(rawg):
     assert rawg() == {}
 
 
-def test_rawg_failure_is_reported_as_bad_gateway(rawg):
+@pytest.mark.parametrize("failure", [{"search_status": 500}, {"unreachable": "/api/games"}])
+def test_rawg_failure_is_reported_as_bad_gateway(rawg, failure):
     with pytest.raises(HTTPException) as error:
-        rawg(search_status=500)
+        rawg(**failure)
     assert error.value.status_code == 502
 
 
