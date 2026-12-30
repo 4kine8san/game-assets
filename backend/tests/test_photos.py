@@ -4,6 +4,7 @@ import io
 
 import pytest
 from PIL import Image
+from sqlalchemy import event
 
 from app.messages import ERR_ASSET_NOT_FOUND, ERR_PHOTO_NOT_FOUND, ERR_THUMBNAIL_NOT_FOUND
 
@@ -23,6 +24,19 @@ def asset_with_photos(client, create_asset):
     )
     assert resp.status_code == 200, resp.text
     return resp.json()
+
+
+def test_list_does_not_read_original_photos(client, asset_with_photos, db_engine):
+    statements = []
+
+    @event.listens_for(db_engine, "before_cursor_execute")
+    def record(conn, cursor, statement, *args):
+        statements.append(statement)
+
+    [item] = client.get("/api/assets").json()["items"]
+    assert len(item["photos"]) == 2
+    assert any("asset_photos" in s for s in statements)
+    assert not any("file_data" in s for s in statements)
 
 
 # ── add photos ───────────────────────────────────────────
