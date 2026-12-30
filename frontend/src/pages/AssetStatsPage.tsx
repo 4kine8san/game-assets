@@ -13,7 +13,13 @@ import {
 import { fetchStats } from "../api/stats";
 import type { StatsResponse } from "../api/stats";
 import { MESSAGES } from "../constants/messages";
-import { STATS_X_OPTIONS as X_OPTIONS, STATS_Y_OPTIONS as Y_OPTIONS } from "../constants/labels";
+import {
+  CATEGORY_LABEL,
+  OWNERSHIP_STATUS_LABEL,
+  STATS_X_OPTIONS as X_OPTIONS,
+  STATS_Y_OPTIONS as Y_OPTIONS,
+} from "../constants/labels";
+import { useMasters } from "../contexts/MastersContext";
 
 const BAR_COLORS = [
   "#16a34a",
@@ -28,13 +34,31 @@ const BAR_COLORS = [
   "#ea580c",
 ];
 
-/** 集計結果。Y軸を切り替えても前の結果の単位が変わらないよう、取得時の Y軸と一緒に持つ。 */
+/** 集計結果。軸を切り替えても前の結果の表示名や単位が変わらないよう、取得時の軸と一緒に持つ。 */
 interface LoadedStats extends StatsResponse {
+  xAxis: string;
   yAxis: string;
+}
+
+/** 集計のコード値を表示名にする。販売年のように表示名が無いものは、そのまま返す。 */
+function toAxisLabel(xAxis: string, code: string, masters: ReturnType<typeof useMasters>): string {
+  switch (xAxis) {
+    case "asset_category":
+      return CATEGORY_LABEL[code] ?? code;
+    case "ownership_status":
+      return OWNERSHIP_STATUS_LABEL[code] ?? code;
+    case "hardware":
+    case "genre":
+    case "edition":
+      return masters[xAxis].find((m) => m.value === code)?.label ?? code;
+    default:
+      return code;
+  }
 }
 
 export default function AssetStatsPage() {
   const navigate = useNavigate();
+  const masters = useMasters();
   const [xAxis, setXAxis] = useState("hardware");
   const [yAxis, setYAxis] = useState("count");
   const [result, setResult] = useState<LoadedStats | null>(null);
@@ -49,7 +73,7 @@ export default function AssetStatsPage() {
     try {
       const stats = await fetchStats(x, y);
       if (seq !== loadSeqRef.current) return; // より新しいリクエストが発行済み
-      setResult({ ...stats, yAxis: y });
+      setResult({ ...stats, xAxis: x, yAxis: y });
     } catch {
       if (seq !== loadSeqRef.current) return;
       setResult(null);
@@ -66,7 +90,9 @@ export default function AssetStatsPage() {
 
   const isYen = result?.yAxis !== "count";
   const hasTotal = result?.yAxis !== "avg_value"; // 平均どうしを足しても意味がない
-  const total = result?.items.reduce((s, i) => s + i.value, 0) ?? 0;
+  const items =
+    result?.items.map((i) => ({ ...i, label: toAxisLabel(result.xAxis, i.code, masters) })) ?? [];
+  const total = items.reduce((s, i) => s + i.value, 0);
 
   return (
     <div className="max-w-[960px] mx-auto px-6 py-7 min-h-screen">
@@ -116,7 +142,7 @@ export default function AssetStatsPage() {
                 合計: <strong>{isYen ? `¥${total.toLocaleString()}` : `${total}件`}</strong>/{" "}
               </>
             )}
-            {result.items.length} カテゴリ
+            {items.length} カテゴリ
           </div>
         )}
       </div>
@@ -126,7 +152,7 @@ export default function AssetStatsPage() {
           <div className="text-center p-[60px] text-base text-slate-500">読み込み中...</div>
         ) : error ? (
           <div className="text-center p-[60px] text-[15px] text-red-600">{error}</div>
-        ) : !result || result.items.length === 0 ? (
+        ) : !result || items.length === 0 ? (
           <div className="text-center p-[60px] text-base text-slate-500">データがありません</div>
         ) : (
           <>
@@ -134,7 +160,7 @@ export default function AssetStatsPage() {
               {result.x_label}別 {result.y_label}
             </div>
             <ResponsiveContainer width="100%" height={360}>
-              <BarChart data={result.items} margin={{ top: 10, right: 20, left: 10, bottom: 60 }}>
+              <BarChart data={items} margin={{ top: 10, right: 20, left: 10, bottom: 60 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#d1fae5" />
                 <XAxis
                   dataKey="label"
@@ -155,8 +181,8 @@ export default function AssetStatsPage() {
                   contentStyle={{ borderRadius: "8px", border: "1px solid #bbf7d0" }}
                 />
                 <Bar dataKey="value" radius={[6, 6, 0, 0]}>
-                  {result.items.map((item, i) => (
-                    <Cell key={item.label} fill={BAR_COLORS[i % BAR_COLORS.length]} />
+                  {items.map((item, i) => (
+                    <Cell key={item.code} fill={BAR_COLORS[i % BAR_COLORS.length]} />
                   ))}
                 </Bar>
               </BarChart>
@@ -165,7 +191,7 @@ export default function AssetStatsPage() {
         )}
       </div>
 
-      {result && result.items.length > 0 && (
+      {result && items.length > 0 && (
         <div className="bg-white border border-slate-200 rounded-[14px] overflow-hidden mb-10">
           <table className="w-full border-collapse">
             <thead>
@@ -179,8 +205,8 @@ export default function AssetStatsPage() {
               </tr>
             </thead>
             <tbody>
-              {result.items.map((item, i) => (
-                <tr key={item.label} className={i % 2 === 0 ? "bg-[#fafafa]" : ""}>
+              {items.map((item, i) => (
+                <tr key={item.code} className={i % 2 === 0 ? "bg-[#fafafa]" : ""}>
                   <td className="py-[11px] px-[18px] text-[15px] text-slate-800 border-b border-slate-100">
                     {item.label}
                   </td>

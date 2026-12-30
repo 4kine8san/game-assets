@@ -10,7 +10,7 @@ vi.mock("../api/stats");
 const stats = (y_label: string, ...values: number[]) => ({
   x_label: "ハード",
   y_label,
-  items: values.map((value, i) => ({ label: `機種${i}`, value })),
+  items: values.map((value, i) => ({ code: `機種${i}`, value })),
 });
 
 beforeEach(() => {
@@ -30,6 +30,21 @@ it("資産数は件数で、合計評価額は円で表示する", async () => {
   expect(await screen.findByText("¥8,000")).toBeTruthy();
   expect(screen.getByText("¥8,500")).toBeTruthy(); // 合計
   expect(fetchStats).toHaveBeenLastCalledWith("hardware", "total_value");
+});
+
+it.each([
+  ["hardware", "switch", "Switch"],
+  ["asset_category", "consumer", "コンシューマ"],
+  ["ownership_status", "holding", "保有中"],
+  ["release_year", "1998", "1998"],
+  ["genre", "unknown", "unknown"], // マスタに無いもの
+])("%s の %s は「%s」と表示する", async (xAxis, code, label) => {
+  vi.mocked(fetchStats).mockReset();
+  vi.mocked(fetchStats).mockResolvedValue({ ...stats("資産数"), items: [{ code, value: 7 }] });
+  const user = renderApp("/stats");
+  await screen.findByRole("cell", { name: "7件" });
+  await user.selectOptions(screen.getAllByRole("combobox")[0], xAxis);
+  expect(await screen.findByRole("cell", { name: label })).toBeTruthy();
 });
 
 it("取得に失敗したら知らせる", async () => {

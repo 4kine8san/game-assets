@@ -15,7 +15,7 @@ def test_aggregate_count_by_hardware(client, create_asset):
     body = resp.json()
     assert body["x_label"] == X_AXIS_LABELS["hardware"]
     assert body["y_label"] == Y_AXIS_LABELS["count"]
-    counts = {i["label"]: i["value"] for i in body["items"]}
+    counts = {i["code"]: i["value"] for i in body["items"]}
     assert counts == {"switch": 2.0, "ps5": 1.0}
 
 
@@ -26,7 +26,7 @@ def test_aggregate_total_value(client, create_asset):
     body = client.get(
         "/api/stats/aggregate", params={"x_axis": "hardware", "y_axis": "total_value"}
     ).json()
-    assert body["items"][0]["label"] == "switch"
+    assert body["items"][0]["code"] == "switch"
     assert body["items"][0]["value"] == 1500.0
 
 
@@ -45,14 +45,14 @@ def test_aggregate_ordered_by_value_desc(client, create_asset):
     create_asset(name="c", hardware="switch")
     items = client.get("/api/stats/aggregate").json()["items"]
     # highest count first
-    assert items[0]["label"] == "switch"
+    assert items[0]["code"] == "switch"
 
 
 def test_aggregate_excludes_deleted(client, create_asset):
     a = create_asset(name="a", hardware="switch")
     create_asset(name="b", hardware="switch")
     client.delete(f"/api/assets/{a['id']}")
-    counts = {i["label"]: i["value"] for i in client.get("/api/stats/aggregate").json()["items"]}
+    counts = {i["code"]: i["value"] for i in client.get("/api/stats/aggregate").json()["items"]}
     assert counts == {"switch": 1.0}
 
 
