@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   BarChart,
@@ -28,23 +28,34 @@ const BAR_COLORS = [
   "#ea580c",
 ];
 
+/** 集計結果。Y軸を切り替えても前の結果の単位が変わらないよう、取得時の Y軸と一緒に持つ。 */
+interface LoadedStats extends StatsResponse {
+  yAxis: string;
+}
+
 export default function AssetStatsPage() {
   const navigate = useNavigate();
   const [xAxis, setXAxis] = useState("hardware");
   const [yAxis, setYAxis] = useState("count");
-  const [result, setResult] = useState<StatsResponse | null>(null);
+  const [result, setResult] = useState<LoadedStats | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const loadSeqRef = useRef(0); // 古いレスポンスが後着して新しい結果を上書きするのを防ぐ
 
   const load = useCallback(async (x: string, y: string) => {
+    const seq = ++loadSeqRef.current;
     setLoading(true);
     setError("");
     try {
-      setResult(await fetchStats(x, y));
+      const stats = await fetchStats(x, y);
+      if (seq !== loadSeqRef.current) return; // より新しいリクエストが発行済み
+      setResult({ ...stats, yAxis: y });
     } catch {
+      if (seq !== loadSeqRef.current) return;
+      setResult(null);
       setError(MESSAGES.ERR_FETCH_FAILED);
     } finally {
-      setLoading(false);
+      if (seq === loadSeqRef.current) setLoading(false);
     }
   }, []);
 
@@ -53,7 +64,8 @@ export default function AssetStatsPage() {
     load(xAxis, yAxis);
   }, [xAxis, yAxis, load]);
 
-  const isYen = yAxis !== "count";
+  const isYen = result?.yAxis !== "count";
+  const hasTotal = result?.yAxis !== "avg_value"; // 平均どうしを足しても意味がない
   const total = result?.items.reduce((s, i) => s + i.value, 0) ?? 0;
 
   return (
@@ -99,7 +111,11 @@ export default function AssetStatsPage() {
         </div>
         {result && (
           <div className="ml-auto text-[15px] text-slate-600 self-center">
-            合計: <strong>{isYen ? `¥${total.toLocaleString()}` : `${total}件`}</strong>/{" "}
+            {hasTotal && (
+              <>
+                合計: <strong>{isYen ? `¥${total.toLocaleString()}` : `${total}件`}</strong>/{" "}
+              </>
+            )}
             {result.items.length} カテゴリ
           </div>
         )}
