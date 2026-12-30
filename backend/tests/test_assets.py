@@ -5,6 +5,7 @@ import io
 import json
 
 import pytest
+from sqlalchemy import event
 
 from app.messages import COPY_NAME_SUFFIX, ERR_ASSET_NOT_FOUND
 from app.models import Asset
@@ -224,6 +225,24 @@ def test_list_pagination(client, create_asset):
 
     page3 = client.get("/api/assets", params={"page": 3, "limit": 2}).json()
     assert len(page3["items"]) == 1
+
+
+@pytest.mark.parametrize("sort_dir", ["asc", "desc"])
+def test_list_order_of_equal_values_is_fixed(client, create_asset, db_engine, sort_dir):
+    """並べ替えの最後のキーが一意でないと、PostgreSQL ではページの間で重複や抜けが出る。"""
+    for _ in range(3):
+        create_asset(name="同じ名前")
+    statements = []
+    event.listen(db_engine, "before_cursor_execute", lambda *args: statements.append(args[2]))
+    params = {"limit": 1, "sort_dir": sort_dir}
+    ids = [
+        client.get("/api/assets", params={**params, "page": page}).json()["items"][0]["id"]
+        for page in (1, 2, 3)
+    ]
+    assert ids == sorted(set(ids))
+    paged = [s for s in statements if "ORDER BY assets.name" in s]
+    assert len(paged) == 3
+    assert all("assets.id" in s.split("ORDER BY")[1] for s in paged)
 
 
 def test_list_rejects_bad_pagination(client):

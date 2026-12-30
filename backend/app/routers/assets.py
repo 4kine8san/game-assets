@@ -144,7 +144,8 @@ def list_assets(
 
     total = q.count()
     total_pages = max(1, math.ceil(total / limit))
-    items = q.order_by(order).offset((page - 1) * limit).limit(limit).all()
+    # 同じ値どうしの順が毎回変わると、ページの間で重複や抜けが出るため、最後は id で決める
+    items = q.order_by(order, Asset.id).offset((page - 1) * limit).limit(limit).all()
     return AssetListResponse(
         items=[build_asset(a) for a in items],
         total=total,
