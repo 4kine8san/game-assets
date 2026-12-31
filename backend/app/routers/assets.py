@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Upload
 from fastapi.responses import Response
 from PIL import Image, ImageOps
 from sqlalchemy import or_
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from ..database import get_db
 from ..messages import (
@@ -145,7 +145,13 @@ def list_assets(
     total = q.count()
     total_pages = max(1, math.ceil(total / limit))
     # 同じ値どうしの順が毎回変わると、ページの間で重複や抜けが出るため、最後は id で決める
-    items = q.order_by(order, Asset.id).offset((page - 1) * limit).limit(limit).all()
+    items = (
+        q.options(selectinload(Asset.photos))
+        .order_by(order, Asset.id)
+        .offset((page - 1) * limit)
+        .limit(limit)
+        .all()
+    )
     return AssetListResponse(
         items=[build_asset(a) for a in items],
         total=total,

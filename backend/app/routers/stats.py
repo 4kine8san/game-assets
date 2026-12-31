@@ -20,7 +20,7 @@ X_AXIS_COLS = {
 
 
 class StatItem(BaseModel):
-    label: str
+    code: str  # DB のコード値。表示名には画面が置き換える
     value: float
 
 
@@ -58,7 +58,7 @@ def aggregate(
         .all()
     )
 
-    items = [StatItem(label=str(row[0]), value=float(row[1])) for row in rows]
+    items = [StatItem(code=str(row[0]), value=float(row[1])) for row in rows]
 
     return StatsResponse(
         x_label=X_AXIS_LABELS[x_axis],

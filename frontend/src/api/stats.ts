@@ -3,7 +3,7 @@ import client from "./client";
 const api = client;
 
 export interface StatItem {
-  label: string;
+  code: string;
   value: number;
 }
 

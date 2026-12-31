@@ -49,10 +49,13 @@ class GameSearchResult(BaseModel):
 async def _fetch_metadata_from_rawg(title: str, api_key: str) -> dict:
     """Return raw RAWG fields: maker, genre, release_year, official_url, source_title."""
     async with httpx.AsyncClient(timeout=10.0) as client:
-        search_resp = await client.get(
-            "https://api.rawg.io/api/games",
-            params={"key": api_key, "search": title, "page_size": 3, "search_precise": "true"},
-        )
+        try:
+            search_resp = await client.get(
+                "https://api.rawg.io/api/games",
+                params={"key": api_key, "search": title, "page_size": 3, "search_precise": "true"},
+            )
+        except httpx.RequestError as err:
+            raise HTTPException(502, ERR_RAWG_API_ACCESS_FAILED) from err
         if search_resp.status_code != 200:
             raise HTTPException(502, ERR_RAWG_API_ACCESS_FAILED)
 
@@ -73,13 +76,17 @@ async def _fetch_metadata_from_rawg(title: str, api_key: str) -> dict:
         released = game.get("released") or ""
         release_year = released[:4] if released else None
 
-        detail_resp = await client.get(
-            f"https://api.rawg.io/api/games/{game['id']}",
-            params={"key": api_key},
-        )
+        # 詳細を取得できなくても、検索結果だけで続ける
+        try:
+            detail_resp = await client.get(
+                f"https://api.rawg.io/api/games/{game['id']}",
+                params={"key": api_key},
+            )
+        except httpx.RequestError:
+            detail_resp = None
         maker: str | None = None
         official_url: str | None = None
-        if detail_resp.status_code == 200:
+        if detail_resp is not None and detail_resp.status_code == 200:
             detail = detail_resp.json()
             developers = detail.get("developers", [])
             publishers = detail.get("publishers", [])

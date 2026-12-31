@@ -49,7 +49,8 @@ class AssetPhoto(Base):
     id = Column(Integer, primary_key=True, index=True)
     asset_id = Column(Integer, ForeignKey("assets.id", ondelete="CASCADE"), nullable=False)
     file_name = Column(String(255), nullable=False)
-    file_data: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    # 一覧では原本を使わないため、参照したときだけ読み込む
+    file_data: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True, deferred=True)
     thumb_data: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
     sort_order = Column(Integer, default=0, nullable=False)
 
