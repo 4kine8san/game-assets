@@ -100,10 +100,10 @@ def _apply_filters(q, search, asset_category, hardware, genre, ownership_status)
     if search:
         q = q.filter(
             or_(
-                Asset.name.ilike(f"%{search}%"),
-                Asset.maker.ilike(f"%{search}%"),
-                Asset.tags.ilike(f"%{search}%"),
-                Asset.description.ilike(f"%{search}%"),
+                Asset.name.icontains(search, autoescape=True),
+                Asset.maker.icontains(search, autoescape=True),
+                Asset.tags.icontains(search, autoescape=True),
+                Asset.description.icontains(search, autoescape=True),
             )
         )
     if asset_category:
