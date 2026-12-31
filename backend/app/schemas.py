@@ -43,16 +43,17 @@ class PhotoRotateRequest(BaseModel):
 class AssetUpdate(BaseModel):
     # max_length は models.py のカラム定義 (String(n)) に合わせる。
     # DB より長い値を通すと PostgreSQL で DataError → 500 になるため。
-    name: str | None = Field(None, max_length=255)
-    asset_category: str | None = Field(None, max_length=20)
-    hardware: str | None = Field(None, max_length=50)
+    # min_length は、登録時に空文字を保存できない項目に付ける。
+    name: str | None = Field(None, min_length=1, max_length=255)
+    asset_category: str | None = Field(None, min_length=1, max_length=20)
+    hardware: str | None = Field(None, min_length=1, max_length=50)
     maker: str | None = Field(None, max_length=255)
     genre: str | None = Field(None, max_length=100)
     edition: str | None = Field(None, max_length=100)
     official_url: str | None = Field(None, max_length=500)
     release_year: str | None = Field(None, max_length=10)
-    condition: str | None = Field(None, max_length=20)
-    ownership_status: str | None = Field(None, max_length=20)
+    condition: str | None = Field(None, min_length=1, max_length=20)
+    ownership_status: str | None = Field(None, min_length=1, max_length=20)
     asset_value: int | None = Field(None, ge=1, le=2_000_000_000)
     tags: str | None = Field(None, max_length=500)
     description: str | None = Field(None, max_length=5000)

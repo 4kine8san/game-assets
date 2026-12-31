@@ -316,3 +316,11 @@ def test_download_respects_ownership_status(client, create_asset):
 def test_update_rejects_null_for_required_field(client, create_asset, field):
     asset = create_asset()
     assert client.put(f"/api/assets/{asset['id']}", json={field: None}).status_code == 422
+
+
+@pytest.mark.parametrize(
+    "field", ["name", "asset_category", "hardware", "condition", "ownership_status"]
+)
+def test_update_rejects_empty_string_for_required_field(client, create_asset, field):
+    asset = create_asset()
+    assert client.put(f"/api/assets/{asset['id']}", json={field: ""}).status_code == 422
