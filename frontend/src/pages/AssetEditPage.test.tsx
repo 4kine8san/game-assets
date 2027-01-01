@@ -94,6 +94,21 @@ it.each(["rotatePhoto", "addPhotos", "reorderPhotos"] as const)(
   },
 );
 
+it("保存に失敗した理由が分かれば、それを知らせる", async () => {
+  vi.mocked(api.updateAsset).mockRejectedValueOnce(new Error("無効な画像ファイルです"));
+  const user = await openEditPage();
+  await save(user);
+  expect(await screen.findByText("無効な画像ファイルです")).toBeTruthy();
+});
+
+it("サーバーの上限より長い文字は入力できない", async () => {
+  await openEditPage();
+  const limits = { 資産名: 255, メーカー: 255, 公式サイト: 500, タグ: 500, 説明: 5000 };
+  for (const [label, limit] of Object.entries(limits)) {
+    expect((await findField(label)).getAttribute("maxlength"), label).toBe(String(limit));
+  }
+});
+
 it("読み込みに失敗したら、保存も削除もできない", async () => {
   vi.mocked(api.fetchAsset).mockRejectedValue(new Error());
   const user = renderApp("/assets/1/edit");

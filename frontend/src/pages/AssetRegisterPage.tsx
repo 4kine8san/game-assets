@@ -135,8 +135,8 @@ export default function AssetRegisterPage() {
       }
       await createAsset(fd);
       navigate("/");
-    } catch {
-      setError(MESSAGES.ERR_REGISTER_FAILED);
+    } catch (e: unknown) {
+      setError(getApiErrorDetail(e) ?? MESSAGES.ERR_REGISTER_FAILED);
     } finally {
       setLoading(false);
     }
@@ -169,6 +169,7 @@ export default function AssetRegisterPage() {
               <input
                 className={`${inputClass} flex-1`}
                 value={form.name}
+                maxLength={255}
                 onChange={(e) => set("name", e.target.value)}
                 placeholder="例: ストリートファイターII"
               />
@@ -225,6 +226,7 @@ export default function AssetRegisterPage() {
             <input
               className={inputClass}
               value={form.maker}
+              maxLength={255}
               onChange={(e) => set("maker", e.target.value)}
               placeholder="例: カプコン、任天堂、セガ"
             />
@@ -266,6 +268,7 @@ export default function AssetRegisterPage() {
               className={inputClass}
               type="url"
               value={form.official_url}
+              maxLength={500}
               onChange={(e) => set("official_url", e.target.value)}
               placeholder="https://..."
             />
@@ -326,6 +329,7 @@ export default function AssetRegisterPage() {
             <input
               className={inputClass}
               value={form.tags}
+              maxLength={500}
               onChange={(e) => set("tags", e.target.value)}
               placeholder="格闘, カプコン, 名作"
             />
@@ -335,6 +339,7 @@ export default function AssetRegisterPage() {
             <textarea
               className="w-full py-3 px-3.5 text-[15px] border border-slate-300 rounded-lg resize-y box-border"
               value={form.description}
+              maxLength={5000}
               onChange={(e) => set("description", e.target.value)}
               placeholder="ゲームの説明を入力してください..."
               rows={4}
