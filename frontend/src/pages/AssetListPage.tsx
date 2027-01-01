@@ -80,6 +80,7 @@ export default function AssetListPage() {
       setData(res);
     } catch {
       if (seq !== loadSeqRef.current) return;
+      setData(null); // 前の条件の結果を、今の条件の結果のように見せない
       setLoadError(MESSAGES.ERR_FETCH_FAILED);
     } finally {
       if (seq === loadSeqRef.current) setLoading(false);
@@ -201,7 +202,7 @@ export default function AssetListPage() {
         <div>
           <h1 className="m-0 text-[26px] font-extrabold text-slate-900">ゲーム資産管理</h1>
           <p className="mt-1 m-0 text-[15px] text-slate-500">
-            {data ? `全 ${data.total} 件` : "読み込み中..."}
+            {data ? `全 ${data.total} 件` : loadError ? "" : "読み込み中..."}
           </p>
         </div>
         <div className="flex gap-2.5 items-center flex-wrap">
@@ -275,7 +276,7 @@ export default function AssetListPage() {
 
       {loading ? (
         <div className="text-center p-20 text-base text-slate-500">読み込み中...</div>
-      ) : data && data.items.length === 0 ? (
+      ) : loadError ? null : data && data.items.length === 0 ? (
         <div className="text-center py-20 px-5">
           <div className="text-6xl mb-3">📂</div>
           <div className="text-lg font-bold text-slate-700 mb-2">資産が見つかりません</div>

@@ -194,6 +194,16 @@ def test_list_search_matches_name_and_maker(client, create_asset):
     assert [a["name"] for a in body["items"]] == ["ソニック"]
 
 
+@pytest.mark.parametrize(
+    ("search", "expected"), [("100%", ["100%オレンジ"]), ("a_b", ["A_B"]), ("/", ["1/2"])]
+)
+def test_list_search_treats_symbols_literally(client, create_asset, search, expected):
+    for name in ("100%オレンジ", "100点", "A_B", "AxB", "1/2"):
+        create_asset(name=name)
+    body = client.get("/api/assets", params={"search": search}).json()
+    assert [a["name"] for a in body["items"]] == expected
+
+
 def test_list_filter_by_ownership_status(client, create_asset):
     create_asset(name="持っている", ownership_status="holding")
     create_asset(name="譲った", ownership_status="transferred")
@@ -306,3 +316,11 @@ def test_download_respects_ownership_status(client, create_asset):
 def test_update_rejects_null_for_required_field(client, create_asset, field):
     asset = create_asset()
     assert client.put(f"/api/assets/{asset['id']}", json={field: None}).status_code == 422
+
+
+@pytest.mark.parametrize(
+    "field", ["name", "asset_category", "hardware", "condition", "ownership_status"]
+)
+def test_update_rejects_empty_string_for_required_field(client, create_asset, field):
+    asset = create_asset()
+    assert client.put(f"/api/assets/{asset['id']}", json={field: ""}).status_code == 422
