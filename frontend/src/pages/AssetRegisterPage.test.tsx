@@ -81,6 +81,14 @@ it("登録に失敗したら、入力を残したまま知らせる", async () =
   expect((await findField("資産名")).value).toBe(VALID.資産名);
 });
 
+it("登録に失敗した理由が分かれば、それを知らせる", async () => {
+  vi.mocked(api.createAsset).mockRejectedValue(new Error("無効な画像ファイルです"));
+  const user = renderApp("/register");
+  await fill(user, VALID);
+  await submit(user);
+  expect(await screen.findByText("無効な画像ファイルです")).toBeTruthy();
+});
+
 it("自動入力は、見つかった項目だけを上書きする", async () => {
   vi.mocked(searchGameInfo).mockResolvedValue({
     found: true,

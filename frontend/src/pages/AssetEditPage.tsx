@@ -282,8 +282,8 @@ function AssetEditForm({ assetId }: { assetId: number }) {
       const finalOrder = [...visibleExisting, ...uploadedIds];
       if (finalOrder.length > 0) await reorderPhotos(assetId, finalOrder);
       navigate("/");
-    } catch {
-      setError(MESSAGES.ERR_SAVE_FAILED);
+    } catch (e: unknown) {
+      setError(getApiErrorDetail(e) ?? MESSAGES.ERR_SAVE_FAILED);
     } finally {
       setSaving(false);
     }
@@ -406,6 +406,7 @@ function AssetEditForm({ assetId }: { assetId: number }) {
               <input
                 className={`${inputClass} flex-1`}
                 value={form.name}
+                maxLength={255}
                 onChange={(e) => set("name", e.target.value)}
                 readOnly={!isAdmin}
               />
@@ -466,6 +467,7 @@ function AssetEditForm({ assetId }: { assetId: number }) {
             <input
               className={inputClass}
               value={form.maker}
+              maxLength={255}
               onChange={(e) => set("maker", e.target.value)}
               placeholder="例: カプコン、任天堂、セガ"
               readOnly={!isAdmin}
@@ -510,6 +512,7 @@ function AssetEditForm({ assetId }: { assetId: number }) {
               className={inputClass}
               type="url"
               value={form.official_url}
+              maxLength={500}
               onChange={(e) => set("official_url", e.target.value)}
               placeholder="https://..."
               readOnly={!isAdmin}
@@ -575,6 +578,7 @@ function AssetEditForm({ assetId }: { assetId: number }) {
             <input
               className={inputClass}
               value={form.tags}
+              maxLength={500}
               onChange={(e) => set("tags", e.target.value)}
               placeholder="格闘, カプコン, 名作"
               readOnly={!isAdmin}
@@ -585,6 +589,7 @@ function AssetEditForm({ assetId }: { assetId: number }) {
             <textarea
               className="w-full py-3 px-3.5 text-[15px] border border-slate-300 rounded-lg resize-y box-border"
               value={form.description}
+              maxLength={5000}
               onChange={(e) => set("description", e.target.value)}
               rows={4}
               readOnly={!isAdmin}
