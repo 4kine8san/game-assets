@@ -387,6 +387,23 @@ async def add_photos(
     return build_asset(asset)
 
 
+def _get_photo_or_404(db: Session, asset_id: int, photo_id: int) -> AssetPhoto:
+    """削除されていない資産の写真を返す。"""
+    photo = (
+        db.query(AssetPhoto)
+        .join(Asset)
+        .filter(
+            AssetPhoto.id == photo_id,
+            AssetPhoto.asset_id == asset_id,
+            Asset.deleted_at.is_(None),
+        )
+        .first()
+    )
+    if not photo:
+        raise HTTPException(404, ERR_PHOTO_NOT_FOUND)
+    return photo
+
+
 # ── rotate photo ─────────────────────────────────────────
 @router.post("/{asset_id}/photos/{photo_id}/rotate", response_model=PhotoResponse)
 def rotate_photo(
@@ -395,13 +412,7 @@ def rotate_photo(
     body: PhotoRotateRequest,
     db: Session = Depends(get_db),
 ):
-    photo = (
-        db.query(AssetPhoto)
-        .filter(AssetPhoto.id == photo_id, AssetPhoto.asset_id == asset_id)
-        .first()
-    )
-    if not photo:
-        raise HTTPException(404, ERR_PHOTO_NOT_FOUND)
+    photo = _get_photo_or_404(db, asset_id, photo_id)
 
     degrees = body.degrees % 360
     if degrees == 0:
@@ -445,12 +456,6 @@ def reorder_photos(asset_id: int, body: PhotoReorderRequest, db: Session = Depen
 # ── delete photo ─────────────────────────────────────────
 @router.delete("/{asset_id}/photos/{photo_id}", status_code=204)
 def delete_photo(asset_id: int, photo_id: int, db: Session = Depends(get_db)):
-    photo = (
-        db.query(AssetPhoto)
-        .filter(AssetPhoto.id == photo_id, AssetPhoto.asset_id == asset_id)
-        .first()
-    )
-    if not photo:
-        raise HTTPException(404, ERR_PHOTO_NOT_FOUND)
+    photo = _get_photo_or_404(db, asset_id, photo_id)
     db.delete(photo)
     db.commit()

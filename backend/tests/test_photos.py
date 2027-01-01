@@ -208,3 +208,14 @@ def test_serve_thumb_not_found(client):
     resp = client.get("/api/photos/99999/thumb")
     assert resp.status_code == 404
     assert resp.json()["detail"] == ERR_THUMBNAIL_NOT_FOUND
+
+
+def test_photos_of_deleted_asset_cannot_be_changed(client, asset_with_photos):
+    asset_id, photo_id = asset_with_photos["id"], asset_with_photos["photos"][0]["id"]
+    original = client.get(f"/api/photos/{photo_id}").content
+    client.delete(f"/api/assets/{asset_id}")
+
+    path = f"/api/assets/{asset_id}/photos/{photo_id}"
+    assert client.post(f"{path}/rotate", json={"degrees": 90}).status_code == 404
+    assert client.delete(path).status_code == 404
+    assert client.get(f"/api/photos/{photo_id}").content == original
