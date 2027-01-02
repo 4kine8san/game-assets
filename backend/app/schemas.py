@@ -2,6 +2,9 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+# 画面の MAX_ASSET_VALUE (frontend/src/constants/limits.ts) と同じ値にする
+MAX_ASSET_VALUE = 2_000_000_000
+
 
 class PhotoResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -54,7 +57,7 @@ class AssetUpdate(BaseModel):
     release_year: str | None = Field(None, max_length=10)
     condition: str | None = Field(None, min_length=1, max_length=20)
     ownership_status: str | None = Field(None, min_length=1, max_length=20)
-    asset_value: int | None = Field(None, ge=1, le=2_000_000_000)
+    asset_value: int | None = Field(None, ge=1, le=MAX_ASSET_VALUE)
     tags: str | None = Field(None, max_length=500)
     description: str | None = Field(None, max_length=5000)
 

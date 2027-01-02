@@ -18,6 +18,7 @@ import { applyRotation } from "../components/photoUtils";
 import { useMasters } from "../contexts/MastersContext";
 import { useAdmin } from "../contexts/AdminContext";
 import { API_BASE_URL } from "../config";
+import { MAX_ASSET_VALUE } from "../constants/limits";
 import { MESSAGES } from "../constants/messages";
 import { OWNERSHIP_STATUS_OPTIONS } from "../constants/labels";
 import { getApiErrorDetail } from "../utils/apiError";
@@ -220,6 +221,10 @@ function AssetEditForm({ assetId }: { assetId: number }) {
     }
     if (Number(form.asset_value) < 1) {
       setError(MESSAGES.ERR_ASSET_VALUE_INVALID);
+      return;
+    }
+    if (Number(form.asset_value) > MAX_ASSET_VALUE) {
+      setError(MESSAGES.ERR_ASSET_VALUE_TOO_LARGE);
       return;
     }
     setSaving(true);

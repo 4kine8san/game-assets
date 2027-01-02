@@ -44,6 +44,16 @@ it("資産名を空にすると保存しない", async () => {
   expect(api.updateAsset).not.toHaveBeenCalled();
 });
 
+it("評価額が上限を超えていると保存しない", async () => {
+  const user = await openEditPage();
+  const field = await findField("資産評価額");
+  await user.clear(field);
+  await user.type(field, "2000000001");
+  await save(user);
+  expect(screen.getByText(MESSAGES.ERR_ASSET_VALUE_TOO_LARGE)).toBeTruthy();
+  expect(api.updateAsset).not.toHaveBeenCalled();
+});
+
 it("写真の削除・回転・追加と、最終的な並び順を送る", async () => {
   const user = await openEditPage();
   await user.click(screen.getAllByTitle("削除")[0]);

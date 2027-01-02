@@ -17,6 +17,7 @@ export const MESSAGES = {
   ERR_CONDITION_REQUIRED: "状態を選択してください",
   ERR_ASSET_VALUE_REQUIRED: "資産評価額を入力してください",
   ERR_ASSET_VALUE_INVALID: "資産評価額は1以上の整数を入力してください",
+  ERR_ASSET_VALUE_TOO_LARGE: "資産評価額は20億円以下で入力してください",
   ERR_NAME_REQUIRED_FOR_SEARCH: "先に資産名を入力してください",
   INFO_GAME_NOT_FOUND: "ゲーム情報が見つかりませんでした",
 
