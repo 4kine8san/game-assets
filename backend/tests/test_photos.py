@@ -129,6 +129,22 @@ def test_rotate_photo_90_degrees(client, asset_with_photos):
     assert (w1, h1) == (48, 64)
 
 
+def test_jpeg_with_multiple_images_can_be_added_and_rotated(client, create_asset):
+    buffer = io.BytesIO()
+    Image.new("RGB", (64, 48)).save(
+        buffer, "MPO", save_all=True, append_images=[Image.new("RGB", (32, 24))]
+    )
+    photos_url = f"/api/assets/{create_asset()['id']}/photos"
+    resp = client.post(photos_url, files=[("photos", ("a.jpg", buffer.getvalue(), "image/jpeg"))])
+    assert resp.status_code == 200, resp.text
+    [photo] = resp.json()["photos"]
+
+    resp = client.post(f"{photos_url}/{photo['id']}/rotate", json={"degrees": 90})
+    assert resp.status_code == 200
+    rotated = Image.open(io.BytesIO(client.get(f"/api/photos/{photo['id']}").content))
+    assert (rotated.format, rotated.size) == ("JPEG", (48, 64))
+
+
 def test_rotate_photo_zero_is_noop(client, asset_with_photos):
     asset_id = asset_with_photos["id"]
     photo = asset_with_photos["photos"][0]
