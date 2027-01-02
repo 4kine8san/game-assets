@@ -22,6 +22,7 @@ from ..messages import (
 )
 from ..models import Asset, AssetPhoto
 from ..schemas import (
+    MAX_ASSET_VALUE,
     AssetListResponse,
     AssetResponse,
     AssetUpdate,
@@ -243,7 +244,7 @@ async def create_asset(
     release_year: str | None = Form(None, max_length=10),
     condition: str = Form(..., min_length=1, max_length=20),
     ownership_status: str = Form("holding", max_length=20),
-    asset_value: int = Form(..., ge=1, le=2_000_000_000),
+    asset_value: int = Form(..., ge=1, le=MAX_ASSET_VALUE),
     tags: str | None = Form(None, max_length=500),
     description: str | None = Form(None, max_length=5000),
     photos: list[UploadFile] = File(default=[]),

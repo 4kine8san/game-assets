@@ -50,11 +50,14 @@ it.each([
   expect(api.createAsset).not.toHaveBeenCalled();
 });
 
-it("評価額が 0 なら登録しない", async () => {
+it.each([
+  ["0", MESSAGES.ERR_ASSET_VALUE_INVALID],
+  ["2000000001", MESSAGES.ERR_ASSET_VALUE_TOO_LARGE],
+])("評価額が %s なら登録しない", async (value, message) => {
   const user = renderApp("/register");
-  await fill(user, { ...VALID, 資産評価額: "0" });
+  await fill(user, { ...VALID, 資産評価額: value });
   await submit(user);
-  expect(screen.getByText(MESSAGES.ERR_ASSET_VALUE_INVALID)).toBeTruthy();
+  expect(screen.getByText(message)).toBeTruthy();
   expect(api.createAsset).not.toHaveBeenCalled();
 });
 
